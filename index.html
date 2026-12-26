@@ -120,7 +120,7 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
       </section>
 
       <section class="card" aria-label="Lus">
-        <div class="row"><h3>Lus</h3><button id="setA" title="Begin van de lus hier ( [ )">A hier</button><button id="setB" title="Einde van de lus hier ( ] )">B hier</button><button id="loop" title="Lus aan/uit (L)">🔁 Uit</button><button id="saveL">Bewaar lus</button><button id="clrL" class="flat">Wis</button><span class="muted" id="reps"></span></div>
+        <div class="row"><h3>Lus</h3><button id="setA" title="Begin van de lus hier ( [ )">A hier</button><button id="setB" title="Einde van de lus hier ( ] )">B hier</button><button id="loop" title="Lus aan/uit (O)">🔁 Uit</button><button id="saveL">Bewaar lus</button><button id="clrL" class="flat">Wis</button><span class="muted" id="reps"></span></div>
         <div class="row" id="fine" hidden><span class="muted">A</span><button data-n="a-">−0,2</button><span class="val" id="aV"></span><button data-n="a+">+0,2</button><span class="muted">B</span><button data-n="b-">−0,2</button><span class="val" id="bV"></span><button data-n="b+">+0,2</button></div>
         <details id="lopt"><summary>Pauze, aftellen en steeds sneller</summary>
           <div class="row"><label class="opt">Pauze na elke keer <select id="oGap"><option value="0">geen</option><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="-1">zo lang als het stukje (zelf naspelen)</option></select></label></div>
@@ -158,9 +158,9 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
 <div class="toast" id="toast" role="status" hidden><span></span><button hidden></button></div>
 <dialog id="keys"><div class="row"><h2 style="margin:0;flex:1">Toetsen</h2><button id="keysX">Sluiten</button></div>
 <table style="margin-top:10px"><tbody>
-<tr><td>spatie of K</td><td>afspelen / pauze</td></tr><tr><td>← →</td><td>5 seconden</td></tr><tr><td>J · ;</td><td>10 seconden terug · vooruit</td></tr><tr><td>, · .</td><td>klein stapje (bij pauze ongeveer één beeldje)</td></tr>
+<tr><td>spatie of K</td><td>afspelen / pauze</td></tr><tr><td>← →</td><td>5 seconden</td></tr><tr><td>J · L</td><td>10 seconden terug · vooruit</td></tr><tr><td>, · .</td><td>klein stapje (bij pauze ongeveer één beeldje)</td></tr>
 <tr><td>0 – 9</td><td>naar 0% – 90%</td></tr><tr><td>Home · End</td><td>begin · eind</td></tr><tr><td>Shift + ← →</td><td>vorige / volgende bladwijzer</td></tr>
-<tr><td>B</td><td>bladwijzer op dit moment</td></tr><tr><td>N</td><td>aantekening in het logboek</td></tr><tr><td>[ · ]</td><td>begin (A) · einde (B) van de lus</td></tr><tr><td>L</td><td>lus aan / uit</td></tr><tr><td>A</td><td>terug naar het begin van de lus</td></tr>
+<tr><td>B</td><td>bladwijzer op dit moment</td></tr><tr><td>N</td><td>aantekening in het logboek</td></tr><tr><td>[ · ]</td><td>begin (A) · einde (B) van de lus</td></tr><tr><td>O</td><td>lus aan / uit</td></tr><tr><td>A</td><td>terug naar het begin van de lus</td></tr>
 <tr><td>− · + of &lt; · &gt;</td><td>langzamer · sneller</td></tr><tr><td>R</td><td>terug naar 1×</td></tr><tr><td>↑ ↓</td><td>volume (niet op iPhone)</td></tr><tr><td>M</td><td>geluid uit / aan</td></tr><tr><td>S</td><td>spiegelbeeld</td></tr><tr><td>F</td><td>groot / volledig scherm</td></tr>
 </tbody></table><p class="muted">Op je telefoon: dubbeltik links of rechts op de video = 10 seconden.</p></dialog>
 
@@ -378,10 +378,10 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if ((k === ' ' || k === 'Enter') && e.target.matches('button,a,summary,input')) return;
     const f = k === 'ArrowLeft' ? () => e.shiftKey ? near(-1) : jump(-5) : k === 'ArrowRight' ? () => e.shiftKey ? near(1) : jump(5) : /^\d$/.test(k) ? () => seek(dur * k / 10)
-      : ({ ' ':toggle, k:toggle, j:() => jump(-10), ';':() => jump(10), ',':() => jump(-.04), '.':() => jump(.04), Home:() => seek(0), End:() => seek(dur - 1), b:addMark, n:() => { if (big()) full(false); tab('g'); $('logI').focus(); }, '[':setA, ']':setB, l:togLoop, a:() => { if (lus.a != null) seek(lus.a, true); },
+      : ({ ' ':toggle, k:toggle, j:() => jump(-10), l:() => jump(10), ',':() => jump(-.04), '.':() => jump(.04), Home:() => seek(0), End:() => seek(dur - 1), b:addMark, n:() => { if (big()) full(false); tab('g'); $('logI').focus(); }, '[':setA, ']':setB, o:togLoop, a:() => { if (lus.a != null) seek(lus.a, true); },
         '-':() => setRate(rate - .05), '<':() => setRate(rate - .05), '+':() => setRate(rate + .05), '=':() => setRate(rate + .05), '>':() => setRate(rate + .05), r:() => setRate(1), m:mute, s:togMir, f:() => full(), Escape:() => { if (big()) full(false); }, '?':() => $('keys').showModal(),
         ArrowUp:() => vol(5), ArrowDown:() => vol(-5) })[k];
-    if (f && (!e.repeat || /^Arrow|^[j;,.]$/.test(k))){ e.preventDefault(); f(); } else if (f) e.preventDefault(); });
+    if (f && (!e.repeat || /^Arrow|^[jl,.]$/.test(k))){ e.preventDefault(); f(); } else if (f) e.preventDefault(); });
   const vol = d => { if (!ready) return; const v = clamp(player.getVolume() + d, 0, 100); player.setVolume(v); flash('Volume ' + Math.round(v)); };
   // na klikken op de balk van YouTube de toetsen terug naar deze pagina halen
   addEventListener('blur', () => setTimeout(() => { const a = document.activeElement; if (a && a.tagName === 'IFRAME'){ a.blur(); focus(); } }, 150));
