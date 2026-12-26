@@ -2,105 +2,414 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0e0c14">
 <title>Speler</title>
+<!-- Rustige oefenspeler voor YouTube-video's (hoort bij Resonance, 🎬 Opnames). Geen aanbevelingen.
+     Adres: ?v=ID &t=sec &n=naam &b=sec|label (bladwijzer) &l=van|tot|label (lus)
+     Opslag: IndexedDB 'speler' (bewust NIET localStorage: Resonance staat op dezelfde site en leegt die bij terugzetten). -->
 <style>
-/* Rustige spelerpagina voor The Complete Ear Trainer: alleen de video, bladwijzers en tempo. Geen aanbevelingen. */
-:root{color-scheme:dark;--bg:#16120f;--paper:#211b17;--ink:#f3ece4;--muted:#a89a8c;--line:#3a312a;--accent:#e2733b}
+:root{color-scheme:dark;--bg:#0e0c14;--paper:#191621;--paper2:#221e2d;--ink:#f1eef8;--muted:#a49db5;--line:#342e43;--accent:#a387fb;--soft:#2c2448;--bad:#fb7185}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:1000px;margin:0 auto;padding:16px max(4vw,12px) 32px}
-h1{font-size:18px;margin:0 0 12px;font-weight:600}
+main{max-width:1500px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+a{color:var(--accent)}
+header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+h1{font-size:18px;margin:0;font-weight:600;flex:1;overflow-wrap:anywhere}
+h2{font-size:16px;margin:24px 0 8px}
+button,.btn{font:inherit;font-size:15px;min-height:40px;min-width:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;touch-action:manipulation;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:hover,.btn:hover{border-color:var(--accent)}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{border-color:var(--accent);background:var(--soft)}
+button.main{background:var(--accent);border-color:var(--accent);color:#15101f;font-weight:600}
+button.flat{border-color:transparent;background:none;color:var(--muted)}
+button.flat:hover{color:var(--ink)}
+input,textarea,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-height:40px}
+textarea{width:100%;resize:vertical;min-height:76px;display:block}
+input[type=range]{accent-color:var(--accent);padding:0;border:0;background:none;min-height:32px}
+input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;min-height:0;margin:0}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:1050px){.grid{grid-template-columns:minmax(0,1fr) 380px;align-items:start}}
 .vid{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
-.vid>div,.vid>iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.vid>.cover{position:absolute;left:0;right:0;top:0;bottom:56px;z-index:2;cursor:pointer}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
-.bar span{color:var(--muted);font-size:14px;margin-right:2px}
-button{font:inherit;font-size:15px;min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
-button:hover{border-color:var(--accent)}
-button.on{border-color:var(--accent);background:#4a2a1a}
-.marks{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:6px}
-.marks button{display:flex;gap:12px;width:100%;text-align:left;border-radius:12px;align-items:center}
-.marks b{color:var(--accent);font-variant-numeric:tabular-nums;min-width:52px}
-.msg{margin-top:14px;color:var(--muted);font-size:14px}
-.msg a{color:var(--accent)}
+.vid .hold,.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vid .hold.mirror{transform:scaleX(-1)}
+.cover{position:absolute;inset:0 0 56px;z-index:2;cursor:pointer;touch-action:manipulation}
+.count{position:absolute;inset:0;z-index:3;display:grid;place-content:center;text-align:center;background:#0009;pointer-events:none;font-size:18px}
+.count b{display:block;font-size:84px;line-height:1;font-variant-numeric:tabular-nums}
+.flash{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:4;background:#000c;padding:4px 14px;border-radius:99px;pointer-events:none;white-space:nowrap}
+.tl{position:relative;height:44px;margin:4px 8px 0;cursor:pointer;touch-action:none}
+.tl .rail,.tl .fill,.tl .ab{position:absolute;top:19px;height:6px;border-radius:3px;left:0}
+.tl .rail{right:0;background:var(--line)}
+.tl .fill{background:var(--accent);width:0}
+.tl .ab{top:11px;height:22px;background:#a387fb38;border-left:2px solid var(--accent);border-right:2px solid var(--accent);border-radius:2px}
+.tl .ab.off{opacity:.45}
+.tl .mk{position:absolute;top:7px;width:3px;height:12px;margin-left:-1px;background:#fbbf24;border-radius:2px}
+.tl .knob{position:absolute;top:14px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px;margin-right:auto}
+.jump{display:grid;grid-template-columns:repeat(4,1fr) 1.5fr repeat(4,1fr);gap:6px;margin-top:4px}
+.jump button{padding:6px 2px;min-width:0;font-variant-numeric:tabular-nums}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}
+.card button{background:var(--paper2)}
+.card button.on{background:var(--soft)}
+.card button.main{background:var(--accent)}
+.card button.flat{background:none}
+.card h3{margin:0;font-size:15px;min-width:52px}
+.card .row+.row,.card .row+details,.card details .row{margin-top:8px}
+.val{font-variant-numeric:tabular-nums;min-width:54px;text-align:center;font-weight:600}
+#rate{flex:1 1 140px}
+label.opt{display:inline-flex;gap:6px;align-items:center;color:var(--muted);font-size:14px}
+summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px 0}
+.tabs{display:flex;gap:4px;margin-bottom:10px}
+.tabs button{flex:1;padding:6px 4px;font-size:14px}
+aside.card{margin-top:0}
+@media (min-width:1050px){aside.card{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
+.list{list-style:none;margin:10px 0 0;padding:0}
+.list>li{border-top:1px solid var(--line);padding:8px 0}
+.item{display:flex;gap:4px;align-items:center}
+.item .go{flex:1;justify-content:flex-start;text-align:left;background:none!important;border-color:transparent;padding:4px 6px}
+.item .go:hover{border-color:var(--line)}
+.item .go b{color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.item .go span{overflow-wrap:anywhere}
+li.now{box-shadow:inset 3px 0 var(--accent)}
+.note{margin:2px 6px 4px;color:var(--muted);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.logt{white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0 0}
+.meta{color:var(--muted);font-size:13px}
+.edit{display:grid;gap:6px;padding:4px 0}
+.muted{color:var(--muted);font-size:14px}
+.msg{color:var(--muted);font-size:14px;margin:12px 0 0}
+.bad{color:var(--bad)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--paper2);border:1px solid var(--accent);border-radius:12px;padding:8px 14px;display:flex;gap:10px;align-items:center;max-width:92vw}
+.big .toast{bottom:170px}
+dialog{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:14px;max-width:560px;width:calc(100% - 24px)}
+dialog::backdrop{background:#000a}
+dialog table{width:100%;border-collapse:collapse;font-size:14px}
+dialog td{padding:5px 4px;border-top:1px solid var(--line)}
+dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
+.big{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column;padding:0 max(8px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.big .vid{flex:1;aspect-ratio:auto;border-radius:0}
+@media (max-width:560px){#stage .row{flex-wrap:nowrap}#full span{display:none}.jump{grid-template-columns:repeat(4,1fr)}.jump #play{grid-column:1/-1;grid-row:1}.big .jump button{min-height:36px}}
 </style>
 </head>
 <body>
 <main>
-  <h1 id="title">Speler</h1>
-  <div class="vid"><div id="player"></div><div class="cover" id="cover" title="Klik = afspelen/pauze"></div></div>
-  <div class="bar" id="jump"><button data-j="-5">−5 s</button><button data-j="5">+5 s</button><span>← → = 5 s · spatie = pauze</span></div>
-  <div class="bar" id="speed"><span>Tempo</span></div>
-  <ul class="marks" id="marks"></ul>
-  <p class="msg" id="msg"></p>
-</main>
-<script>
-{
-  const q = new URLSearchParams(location.search);
-  const vid = (q.get('v') || '').replace(/[^\w-]/g, '').slice(0, 11);
-  const start = Math.max(0, parseInt(q.get('t'), 10) || 0);
-  const name = q.get('n') || '';
-  const marks = q.getAll('b').map(x => { const i = x.indexOf('|'); return { t:parseInt(i < 0 ? x : x.slice(0, i), 10) || 0, l:i < 0 ? '' : x.slice(i + 1) }; }).sort((a, b) => a.t - b.t);
-  const $ = id => document.getElementById(id);
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
-  const fmt = t => { const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
-  const ytLink = t => 'https://www.youtube.com/watch?v=' + vid + (t ? '&t=' + t + 's' : '');
-  if (name){ $('title').textContent = name; document.title = name; }
+  <header>
+    <a class="btn" id="home" href="./" hidden>‹ Video's</a>
+    <h1 id="title">Speler</h1>
+    <button id="ren" class="flat" title="Naam wijzigen" aria-label="Naam wijzigen" hidden>✎</button>
+    <button id="help" title="Alle toetsen (?)" aria-label="Alle toetsen">?</button>
+  </header>
 
+  <div class="grid" id="view" hidden>
+    <div>
+      <div id="stage">
+        <div class="vid"><div class="hold" id="hold"><div id="player"></div></div><div class="cover" id="cover" hidden></div>
+          <div class="count" id="count" hidden><div><b></b><span></span></div></div><div class="flash" id="flash" hidden></div></div>
+        <div class="tl" id="tl" role="slider" tabindex="0" aria-label="Plek in de video" aria-valuemin="0"><div class="rail"></div><div class="ab" id="ab" hidden></div><div class="fill" id="fill"></div><div id="ticks"></div><div class="knob" id="knob"></div></div>
+        <div class="row"><span class="time" id="time">0:00</span>
+          <button id="prev" title="Vorige bladwijzer (Shift + ←)" aria-label="Vorige bladwijzer">⏮</button><button id="next" title="Volgende bladwijzer (Shift + →)" aria-label="Volgende bladwijzer">⏭</button>
+          <button id="addq" class="main" title="Bladwijzer op dit moment (B)">＋ Bladwijzer</button><button id="full" title="Groot / volledig scherm (F)">⛶<span>Groot</span></button></div>
+        <div class="jump" id="jump" style="margin-top:8px"><button data-j="-30">−30</button><button data-j="-10">−10</button><button data-j="-5">−5</button><button data-j="-1">−1</button><button id="play" class="main" aria-label="Afspelen of pauze">▶</button><button data-j="1">+1</button><button data-j="5">+5</button><button data-j="10">+10</button><button data-j="30">+30</button></div>
+      </div>
+
+      <section class="card" aria-label="Tempo">
+        <div class="row"><h3>Tempo</h3><button data-dr="-0.05" aria-label="Langzamer">−</button><span class="val" id="rateV">1×</span><button data-dr="0.05" aria-label="Sneller">＋</button><input type="range" id="rate" min="0.25" max="2" step="0.05" value="1" aria-label="Tempo"></div>
+        <div class="row" id="speeds"></div>
+      </section>
+
+      <section class="card" aria-label="Lus">
+        <div class="row"><h3>Lus</h3><button id="setA" title="Begin van de lus hier ( [ )">A hier</button><button id="setB" title="Einde van de lus hier ( ] )">B hier</button><button id="loop" title="Lus aan/uit (L)">🔁 Uit</button><button id="saveL">Bewaar lus</button><button id="clrL" class="flat">Wis</button><span class="muted" id="reps"></span></div>
+        <div class="row" id="fine" hidden><span class="muted">A</span><button data-n="a-">−0,2</button><span class="val" id="aV"></span><button data-n="a+">+0,2</button><span class="muted">B</span><button data-n="b-">−0,2</button><span class="val" id="bV"></span><button data-n="b+">+0,2</button></div>
+        <details id="lopt"><summary>Pauze, aftellen en steeds sneller</summary>
+          <div class="row"><label class="opt">Pauze na elke keer <select id="oGap"><option value="0">geen</option><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="-1">zo lang als het stukje (zelf naspelen)</option></select></label></div>
+          <div class="row"><label class="opt">Aftellen als je op ▶ drukt <select id="oCount"><option value="0">uit</option><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option></select></label></div>
+          <div class="row"><label class="opt"><input type="checkbox" id="oRamp"> Steeds sneller: +0,05× na elke</label><select id="oEvery" aria-label="Aantal keer per stap"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select><label class="opt">keer, tot <select id="oMax"><option value="0.75">0,75×</option><option value="0.9">0,9×</option><option value="1">1×</option><option value="1.1">1,1×</option><option value="1.25">1,25×</option></select></label></div>
+        </details>
+      </section>
+
+      <div class="row" style="margin-top:12px"><button id="mute">🔊 Geluid</button><button id="mirror">⇋ Spiegelbeeld</button><button id="copy">🔗 Kopieer link met bladwijzers</button></div>
+      <p class="msg" id="msg"></p>
+    </div>
+
+    <aside class="card">
+      <div class="tabs" id="tabs"><button data-tab="m">Bladwijzers</button><button data-tab="l">Lussen</button><button data-tab="g">Logboek</button></div>
+      <div id="pm"><button id="add" class="main" style="width:100%">＋ Bladwijzer op dit moment</button><ul class="list" id="marks"></ul></div>
+      <div id="pl" hidden><ul class="list" id="loops" style="margin-top:0"></ul></div>
+      <div id="pg" hidden>
+        <textarea id="logI" placeholder="Wat heb je geoefend of ontdekt?" aria-label="Nieuwe aantekening"></textarea>
+        <div class="row" style="margin-top:6px"><label class="opt" style="margin-right:auto"><input type="checkbox" id="logT" checked> tijd <span id="logNow">0:00</span> erbij</label><button id="logAdd" class="main">Bewaar</button></div>
+        <p class="muted" id="played" style="margin:8px 0 0"></p>
+        <ul class="list" id="logs"></ul></div>
+    </aside>
+  </div>
+
+  <div id="homeV" hidden>
+    <form class="row" id="openF"><input id="openI" style="flex:1 1 220px" placeholder="Plak een YouTube-link" aria-label="YouTube-link" autocomplete="off"><button class="main">Openen</button></form>
+    <p class="msg bad" id="openM" role="alert"></p>
+    <h2>Mijn video's</h2><ul class="list" id="vids"></ul>
+    <h2>Logboek van alle video's</h2><input id="find" style="width:100%" placeholder="Zoek in je aantekeningen en bladwijzers" aria-label="Zoeken"><ul class="list" id="all"></ul>
+    <h2>Back-up</h2><p class="muted">Alles staat alleen in deze browser. Bewaar af en toe een bestand, of zet het hiermee over naar je telefoon.</p>
+    <div class="row"><button id="exp">💾 Back-up opslaan</button><button id="imp">📂 Back-up toevoegen</button><input type="file" id="impF" accept=".json,application/json" hidden></div>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status" hidden><span></span><button hidden></button></div>
+<dialog id="keys"><div class="row"><h2 style="margin:0;flex:1">Toetsen</h2><button id="keysX">Sluiten</button></div>
+<table style="margin-top:10px"><tbody>
+<tr><td>spatie of K</td><td>afspelen / pauze</td></tr><tr><td>← →</td><td>5 seconden</td></tr><tr><td>J · ;</td><td>10 seconden terug · vooruit</td></tr><tr><td>, · .</td><td>klein stapje (bij pauze ongeveer één beeldje)</td></tr>
+<tr><td>0 – 9</td><td>naar 0% – 90%</td></tr><tr><td>Home · End</td><td>begin · eind</td></tr><tr><td>Shift + ← →</td><td>vorige / volgende bladwijzer</td></tr>
+<tr><td>B</td><td>bladwijzer op dit moment</td></tr><tr><td>N</td><td>aantekening in het logboek</td></tr><tr><td>[ · ]</td><td>begin (A) · einde (B) van de lus</td></tr><tr><td>L</td><td>lus aan / uit</td></tr><tr><td>A</td><td>terug naar het begin van de lus</td></tr>
+<tr><td>− · + of &lt; · &gt;</td><td>langzamer · sneller</td></tr><tr><td>R</td><td>terug naar 1×</td></tr><tr><td>↑ ↓</td><td>volume (niet op iPhone)</td></tr><tr><td>M</td><td>geluid uit / aan</td></tr><tr><td>S</td><td>spiegelbeeld</td></tr><tr><td>F</td><td>groot / volledig scherm</td></tr>
+</tbody></table><p class="muted">Op je telefoon: dubbeltik links of rechts op de video = 10 seconden.</p></dialog>
+
+<script>
+(async () => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const r2 = x => Math.round(x * 100) / 100;
+  const fmt = (t, dec) => { t = Math.max(0, dec ? Math.round(t * 10) / 10 : Math.floor(t + 1e-6)); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60;
+    const ss = dec ? s.toFixed(1).replace('.', ',').padStart(4, '0') : String(s).padStart(2, '0'); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + ss; };
+  const fr = x => String(r2(x)).replace('.', ',') + '×';
+  const secs = s => {   // "1:23", "83", "1m23s", "1:23,5" → seconden of null
+    s = String(s || '').trim().toLowerCase().replace(',', '.'); if (!s) return null;
+    if (/^\d+(\.\d+)?s?$/.test(s)) return parseFloat(s);
+    if (/^\d+(:\d{1,2}){1,2}(\.\d+)?$/.test(s)) return s.split(':').reduce((a, b) => a * 60 + +b, 0);
+    const m = s.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : null; };
+  const parse = u => {   // YouTube-link → { v, t }
+    u = String(u || '').trim(); if (/^[\w-]{11}$/.test(u)) return { v:u, t:0 };
+    let x; try { x = new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u); } catch(e){ return null; }
+    const h = x.hostname.toLowerCase().replace(/^(www|m|music)\./, ''); let v = null;
+    if (h === 'youtu.be') v = x.pathname.slice(1).split('/')[0];
+    else if (h === 'youtube.com' || h === 'youtube-nocookie.com') v = x.searchParams.get('v') || (x.pathname.match(/^\/(?:shorts|embed|live|v)\/([\w-]{11})/) || [])[1];
+    return v && /^[\w-]{11}$/.test(v) ? { v, t:Math.floor(secs(x.searchParams.get('t') || x.searchParams.get('start')) || 0) } : null; };
+  const day = d => { d = new Date(d); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const when = d => new Date(d).toLocaleString('nl-NL', { weekday:'short', day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+
+  let toastT; const toast = (txt, act, fn) => { const e = $('toast'), b = e.children[1]; e.children[0].textContent = txt; b.hidden = !act; b.textContent = act || ''; b.onclick = () => { e.hidden = true; fn(); };
+    e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, act ? 7000 : 3000); };
+
+  /* ---------- opslag ---------- */
+  const mem = { videos:new Map(), pos:new Map() }; let db = null;
+  try { db = await new Promise((ok, no) => { const r = indexedDB.open('speler', 1); r.onupgradeneeded = () => { r.result.createObjectStore('videos', { keyPath:'v' }); r.result.createObjectStore('pos', { keyPath:'v' }); }; r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); }); } catch(e){}
+  const tx = (st, mode, f) => new Promise((ok, no) => { const t = db.transaction(st, mode), r = f(t.objectStore(st)); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); });
+  const get = (st, v) => db ? tx(st, 'readonly', s => s.get(v)) : Promise.resolve(mem[st].get(v));
+  const all = st => db ? tx(st, 'readonly', s => s.getAll()) : Promise.resolve([...mem[st].values()]);
+  const put = async (st, o) => { if (!db){ mem[st].set(o.v, o); return; } try { await tx(st, 'readwrite', s => s.put(o)); } catch(e){ toast('Opslaan is niet gelukt. Is de opslag van je browser vol?'); } };
+  const del = (st, v) => db ? tx(st, 'readwrite', s => s.delete(v)) : Promise.resolve(mem[st].delete(v));
+  if (!db) toast('Deze browser bewaart niets (privévenster?). Je bladwijzers verdwijnen als je sluit.');
+  const num = x => Number.isFinite(+x) ? Math.max(0, +x) : 0;
+  const cid = x => /^[\w-]{1,40}$/.test(x) ? String(x) : uid();
+  const clean = o => ({ v:o.v, name:String(o.name || ''), last:num(o.last), rate:clamp(+o.rate || 1, .25, 2), mirror:!!o.mirror, seen:[].concat(o.seen || []).map(String),
+    marks:[].concat(o.marks || []).map(m => ({ id:cid(m.id), t:num(m.t), l:String(m.l || ''), n:String(m.n || ''), src:m.src ? String(m.src) : '' })),
+    loops:[].concat(o.loops || []).map(m => ({ id:cid(m.id), a:num(m.a), b:num(m.b), l:String(m.l || '') })).filter(m => m.b > m.a),
+    log:[].concat(o.log || []).map(m => ({ id:cid(m.id), d:num(m.d), t:m.t == null ? null : num(m.t), x:String(m.x || '') })) });
+
+  $('help').onclick = () => $('keys').showModal(); $('keysX').onclick = () => $('keys').close();
+  document.addEventListener('mouseup', e => { const b = e.target.closest && e.target.closest('button'); if (b) b.blur(); });   // spatie niet op de laatst geklikte knop
+
+  const q = new URLSearchParams(location.search);
+  const vid = (parse(q.get('v')) || {}).v;
+
+  /* ================= startpagina ================= */
   if (!vid){
-    $('msg').textContent = 'Geen video opgegeven. Open deze pagina via 🎬 Opnames in The Complete Ear Trainer.';
-    $('speed').hidden = true; $('jump').hidden = true;
-  } else {
-    $('marks').innerHTML = marks.map(m => '<li><button data-t="' + m.t + '"><b>' + fmt(m.t) + '</b><span>' + esc(m.l || 'Bladwijzer') + '</span></button></li>').join('');
-    const speeds = [0.5, 0.75, 0.9, 1];
-    $('speed').insertAdjacentHTML('beforeend', speeds.map(s => '<button data-s="' + s + '"' + (s === 1 ? ' class="on"' : '') + '>' + String(s).replace('.', ',') + '×</button>').join(''));
-    let player = null;
-    window.onYouTubeIframeAPIReady = () => {
-      player = new YT.Player('player', {
-        videoId: vid,
-        host: 'https://www.youtube-nocookie.com',
-        playerVars: { autoplay:1, start, rel:0, playsinline:1, modestbranding:1, iv_load_policy:3, disablekb:1 },
-        events: {
-          onError: e => {
-            const why = (e.data === 101 || e.data === 150) ? 'De maker van deze video staat afspelen buiten YouTube niet toe.' : 'Deze video kan hier niet afspelen (fout ' + e.data + ').';
-            $('msg').innerHTML = why + ' <a href="' + ytLink(start) + '">Open hem op YouTube</a>.';
-          },
-          onStateChange: e => { if (e.data === 0) try { player.seekTo(0, true); player.pauseVideo(); } catch(_){} }   // aan het eind: geen "volgende video"-scherm
-        }
-      });
-    };
-    const s = document.createElement('script');
-    s.src = 'https://www.youtube.com/iframe_api';
-    s.onerror = () => { $('msg').innerHTML = 'De YouTube-speler kon niet laden. <a href="' + ytLink(start) + '">Open de video op YouTube</a>.'; };
-    document.head.appendChild(s);
-    // eigen bediening: ← → = 5 s, spatie/k = afspelen/pauze (YouTube's eigen toetsen staan uit)
-    const jump = d => { if (!player || !player.getCurrentTime) return; const t = Math.max(0, player.getCurrentTime() + d); player.seekTo(t, true); };
-    const toggle = () => { if (!player || !player.getPlayerState) return; player.getPlayerState() === 1 ? player.pauseVideo() : player.playVideo(); };
-    document.addEventListener('keydown', e => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === 'ArrowRight'){ e.preventDefault(); jump(5); }
-      else if (e.key === 'ArrowLeft'){ e.preventDefault(); jump(-5); }
-      else if (e.key === ' ' || e.key === 'k'){ e.preventDefault(); toggle(); }
-    });
-    $('cover').addEventListener('click', toggle);
-    $('jump').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (b) jump(+b.dataset.j); });
-    // na klikken op de balk van de video de toetsen terug naar deze pagina halen
-    window.addEventListener('blur', () => setTimeout(() => {
-      const a = document.activeElement;
-      if (a && a.tagName === 'IFRAME'){ a.blur(); window.focus(); }
-    }, 150));
-    $('marks').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b && player && player.seekTo){ player.seekTo(+b.dataset.t, true); player.playVideo(); } });
-    $('speed').addEventListener('click', e => {
-      const b = e.target.closest('[data-s]'); if (!b || !player || !player.setPlaybackRate) return;
-      player.setPlaybackRate(+b.dataset.s);
-      $('speed').querySelectorAll('[data-s]').forEach(x => x.classList.toggle('on', x === b));
-    });
-    document.querySelectorAll('button').forEach(b => b.addEventListener('mouseup', () => b.blur()));   // spatie niet op de laatst geklikte knop
-    $('msg').innerHTML = '<a href="' + ytLink(start) + '">Toch op YouTube openen</a>';
+    $('homeV').hidden = false; $('help').hidden = true;
+    let L = [];
+    const load = async () => { L = (await all('videos')).map(clean).sort((a, b) => b.last - a.last); draw(); find(); };
+    const draw = () => { $('vids').innerHTML = L.map(o => '<li class="item"><a class="btn go" href="?v=' + o.v + '"><span>' + esc(o.name || o.v) + '<br><span class="meta">' + o.marks.length + ' bladwijzers · ' + o.loops.length + ' lussen · ' + o.log.length + ' aantekeningen</span></span></a><button class="flat" data-del="' + o.v + '" aria-label="Video weghalen" title="Weghalen">🗑</button></li>').join('') || '<li class="muted">Nog geen video\'s. Plak hierboven een link, of open een opname vanuit Resonance.</li>'; };
+    const find = () => { const s = $('find').value.trim().toLowerCase(), R = [];
+      L.forEach(o => { o.log.forEach(g => R.push({ o, d:g.d, t:g.t, x:g.x })); if (s) o.marks.forEach(m => R.push({ o, d:0, t:m.t, x:'Bladwijzer: ' + m.l + (m.n ? '\n' + m.n : '') })); });
+      const F = R.filter(r => !s || (r.x + ' ' + r.o.name).toLowerCase().includes(s)).sort((a, b) => b.d - a.d);
+      $('all').innerHTML = F.slice(0, 200).map(r => '<li><span class="meta">' + (r.d ? when(r.d) + ' · ' : '') + '</span><a href="?v=' + r.o.v + (r.t != null ? '&t=' + Math.floor(r.t) : '') + '">' + esc(r.o.name || r.o.v) + (r.t != null ? ' · ' + fmt(r.t) : '') + '</a><p class="logt">' + esc(r.x) + '</p></li>').join('') || '<li class="muted">' + (s ? 'Niets gevonden.' : 'Nog geen aantekeningen.') + '</li>'; };
+    $('find').oninput = find;
+    $('openF').onsubmit = e => { e.preventDefault(); const p = parse($('openI').value); if (!p) return $('openM').textContent = 'Dit lijkt geen YouTube-link. Kopieer de link van de video (Delen → Kopiëren).'; location.href = '?v=' + p.v + (p.t ? '&t=' + p.t : ''); };
+    $('vids').onclick = async e => { const b = e.target.closest('[data-del]'); if (!b) return; const o = await get('videos', b.dataset.del), p = await get('pos', b.dataset.del); await del('videos', b.dataset.del); await del('pos', b.dataset.del); await load();
+      toast('Video met aantekeningen weggehaald.', 'Zet terug', async () => { await put('videos', o); if (p) await put('pos', p); load(); }); };
+    $('exp').onclick = async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app:'speler', versie:1, datum:new Date().toISOString(), videos:await all('videos'), pos:await all('pos') })], { type:'application/json' })); a.download = 'speler-backup-' + day(Date.now()) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+    $('imp').onclick = () => $('impF').click();
+    $('impF').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      try { const j = JSON.parse(await f.text()); if (j.app !== 'speler' || !Array.isArray(j.videos)) throw 0; let n = 0;
+        for (const raw of j.videos){ if (!raw || !/^[\w-]{11}$/.test(raw.v)) continue; const a = clean(raw), had = await get('videos', a.v), b = had && clean(had);
+          if (b){ for (const k of ['marks', 'loops', 'log']){ const ids = new Set(b[k].map(x => x.id)); b[k].push(...a[k].filter(x => !ids.has(x.id))); } b.seen = [...new Set(b.seen.concat(a.seen))]; b.name = b.name || a.name; b.last = Math.max(a.last, b.last); }
+          await put('videos', b || a); n++; }
+        for (const p of [].concat(j.pos || [])) if (p && /^[\w-]{11}$/.test(p.v) && !await get('pos', p.v)) await put('pos', { v:p.v, t:num(p.t), days:Object.fromEntries(Object.entries(p.days || {}).map(([k, x]) => [k, num(x)])) });
+        await load(); toast('✓ ' + n + " video's toegevoegd. Wat je al had, is gebleven.");
+      } catch(x){ toast('Dit is geen back-up van de speler.'); } };
+    addEventListener('pageshow', e => { if (e.persisted) load(); });
+    return load();
   }
-}
+
+  /* ================= video ================= */
+  $('view').hidden = false; $('home').hidden = false; $('ren').hidden = false;
+  const D = clean(Object.assign({ v:vid }, await get('videos', vid)));
+  const P = Object.assign({ v:vid, t:0, days:{} }, await get('pos', vid));
+  const S = Object.assign({ v:'_set', gap:0, count:0, ramp:false, every:2, max:1, tab:'m' }, await get('pos', '_set'));
+  const save = () => put('videos', D);
+  if (q.get('n')) D.name = q.get('n');
+  // bladwijzers uit de link (Resonance): nieuwe erbij; weggehaald of gewijzigd in Resonance = hier ook, tenzij je hem hier zelf bewerkte
+  const num0 = x => Math.max(0, parseFloat(x) || 0);
+  const lb = q.getAll('b').map(x => { const i = x.indexOf('|'); return { k:x, t:num0(x), l:i < 0 ? '' : x.slice(i + 1) }; });
+  if (lb.length){ const ks = new Set(lb.map(b => b.k)); D.marks = D.marks.filter(m => !m.src || ks.has(m.src));
+    lb.forEach(b => { if (!D.seen.includes(b.k) && !D.marks.some(m => Math.abs(m.t - b.t) < 1 && m.l === b.l)) D.marks.push({ id:uid(), t:b.t, l:b.l, n:'', src:b.k }); if (!D.seen.includes(b.k)) D.seen.push(b.k); }); }
+  q.getAll('l').forEach(x => { const p = x.split('|'), a = num0(p[0]), b = num0(p[1]), k = 'l' + x; if (b > a && !D.seen.includes(k)){ D.seen.push(k); if (!D.loops.some(o => o.a === a && o.b === b)) D.loops.push({ id:uid(), a, b, l:p.slice(2).join('|') }); } });
+  D.last = Date.now(); save();
+  const setName = () => { $('title').textContent = D.name || 'Video'; document.title = D.name || 'Speler'; }; setName();
+  $('ren').onclick = () => { const n = prompt('Naam van deze video', D.name); if (n && n.trim()){ D.name = n.trim(); save(); setName(); } };
+  const yt = t => 'https://www.youtube.com/watch?v=' + vid + (t ? '&t=' + Math.floor(t) + 's' : '');
+  const link = '<a href="' + yt(0) + '" rel="noopener">Toch op YouTube openen</a>';
+  $('msg').innerHTML = link;
+
+  let player = null, ready = false, state = -1, dur = 0, want = null, wantAt = 0;
+  const now = () => { if (want != null && performance.now() - wantAt < 600) return want; want = null; try { return player.getCurrentTime() || 0; } catch(e){ return 0; } };
+  const flash = (() => { let t; return s => { const e = $('flash'); e.textContent = s; e.hidden = false; clearTimeout(t); t = setTimeout(() => e.hidden = true, 800); }; })();
+  const lus = { a:null, b:null, on:false, n:0 };
+  const seek = (t, keep) => { if (!ready) return; t = clamp(t, 0, dur ? dur - .2 : 1e6); if (!keep){ stopCount(); if (lus.on && t > lus.b - .05){ lus.on = false; drawLoop(); toast('Lus uit: je sprong erbuiten.'); } }
+    player.seekTo(t, true); want = t; wantAt = performance.now(); paint(); };
+  const jump = d => { seek(now() + d); flash((d < 0 ? '−' : '+') + String(Math.abs(d)).replace('.', ',') + ' s'); };
+
+  /* aftellen en pauze tussen herhalingen */
+  let cnt = null;
+  const stopCount = () => { if (!cnt) return false; clearInterval(cnt); cnt = null; $('count').hidden = true; drawPlay(); return true; };
+  const countdown = (s, txt, fn) => { stopCount(); const end = performance.now() + s * 1000, b = $('count').querySelector('b'); $('count').querySelector('span').textContent = txt;
+    const f = () => { const l = end - performance.now(); if (l <= 0){ stopCount(); fn(); } else b.textContent = Math.ceil(l / 1000); }; $('count').hidden = false; cnt = setInterval(f, 50); f(); drawPlay(); };
+  const toggle = () => { if (!ready) return; if (stopCount()) return; if (state === 1 || state === 3) player.pauseVideo(); else if (S.count > 0) countdown(S.count, 'pak je instrument', () => player.playVideo()); else player.playVideo(); };
+  const drawPlay = () => { $('play').textContent = cnt || state === 1 || state === 3 ? '⏸' : '▶'; };
+
+  /* tempo */
+  const speeds = [.25, .4, .5, .6, .7, .75, .8, .9, 1, 1.25, 1.5, 2]; let rate = D.rate, asked = 0, rateAt = 0;
+  $('speeds').innerHTML = speeds.map(s => '<button data-s="' + s + '">' + fr(s) + '</button>').join('');
+  const drawRate = () => { $('rateV').textContent = fr(rate); $('rate').value = rate; $('speeds').querySelectorAll('button').forEach(b => b.classList.toggle('on', Math.abs(b.dataset.s - rate) < .001)); };
+  const setRate = (x, quiet) => { rate = r2(clamp(Math.round(x * 20) / 20, .25, 2)); drawRate(); rateAt = performance.now(); if (ready) player.setPlaybackRate(rate); if (!quiet){ D.rate = rate; save(); flash(fr(rate)); }
+    const a = ++asked; setTimeout(() => { if (a !== asked || !ready || state !== 1) return; const r = player.getPlaybackRate(); if (r && Math.abs(r - rate) > .01){ rate = r2(r); drawRate(); toast('YouTube staat dit tempo hier niet toe, het is nu ' + fr(rate) + '.'); } }, 900); };
+  $('speeds').onclick = e => { const b = e.target.closest('[data-s]'); if (b) setRate(+b.dataset.s); };
+  document.querySelectorAll('[data-dr]').forEach(b => b.onclick = () => setRate(rate + +b.dataset.dr));
+  $('rate').oninput = e => setRate(+e.target.value); $('rate').onchange = e => e.target.blur(); drawRate();
+
+  /* lus */
+  const drawLoop = () => { const h = lus.a != null && lus.b != null; $('loop').textContent = lus.on ? '🔁 Aan' : '🔁 Uit'; $('loop').classList.toggle('on', lus.on); $('loop').disabled = $('saveL').disabled = !h; $('fine').hidden = !h; $('clrL').hidden = lus.a == null && lus.b == null;
+    $('setA').textContent = lus.a == null ? 'A hier' : 'A ' + fmt(lus.a, 1); $('setB').textContent = lus.b == null ? 'B hier' : 'B ' + fmt(lus.b, 1); $('setA').classList.toggle('on', lus.a != null); $('setB').classList.toggle('on', lus.b != null);
+    if (h){ $('aV').textContent = fmt(lus.a, 1); $('bV').textContent = fmt(lus.b, 1); } $('reps').textContent = lus.on && lus.n ? lus.n + '× gespeeld' : '';
+    const e = $('ab'); e.hidden = !h || !dur; if (h && dur){ e.style.left = lus.a / dur * 100 + '%'; e.style.width = (lus.b - lus.a) / dur * 100 + '%'; e.classList.toggle('off', !lus.on); } };
+  const setLoop = (a, b, on) => { if (dur) b = Math.min(b, dur - .3); if (b - a < .5) return toast('Een lus moet minstens een halve seconde duren.'), false; Object.assign(lus, { a:r2(a), b:r2(b), on, n:0 }); drawLoop(); return true; };
+  const setA = () => { const t = now(); if (lus.b != null && lus.b - t >= .5) setLoop(t, lus.b, lus.on); else { Object.assign(lus, { a:r2(t), b:null, on:false, n:0 }); drawLoop(); } };
+  const setB = () => { const t = now(); if (setLoop(lus.a == null ? 0 : lus.a, t, true)) seek(lus.a, true); };
+  const togLoop = () => { if (lus.a == null || lus.b == null) return toast('Zet eerst A en B.'); lus.on = !lus.on; lus.n = 0; drawLoop(); if (lus.on && (now() > lus.b || now() < lus.a)) seek(lus.a, true); };
+  $('setA').onclick = setA; $('setB').onclick = setB; $('loop').onclick = togLoop;
+  $('clrL').onclick = () => { stopCount(); Object.assign(lus, { a:null, b:null, on:false, n:0 }); drawLoop(); };
+  $('fine').onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; const d = b.dataset.n[1] === '+' ? .2 : -.2; b.dataset.n[0] === 'a' ? setLoop(Math.max(0, lus.a + d), lus.b, lus.on) : setLoop(lus.a, lus.b + d, lus.on); };
+  $('saveL').onclick = () => { const o = { id:uid(), a:lus.a, b:lus.b, l:'' }; D.loops.push(o); save(); edit = o.id; tab('l'); drawLoops(); };
+  const again = () => { lus.n++; if (S.ramp && lus.n % S.every === 0 && rate < S.max - .001) setRate(Math.min(S.max, rate + .05), true); drawLoop();
+    const g = S.gap < 0 ? (lus.b - lus.a) / rate : +S.gap;
+    if (g > 0){ player.pauseVideo(); seek(lus.a, true); countdown(g, S.gap < 0 ? 'nu jij' : 'pauze', () => player.playVideo()); } else { seek(lus.a, true); if (state !== 1) player.playVideo(); } };
+  const opt = (id, k, f) => { const e = $(id); if (e.type === 'checkbox') e.checked = S[k]; else e.value = String(S[k]); e.onchange = () => { S[k] = e.type === 'checkbox' ? e.checked : +e.value; put('pos', S); e.blur(); }; };
+  opt('oGap', 'gap'); opt('oCount', 'count'); opt('oRamp', 'ramp'); opt('oEvery', 'every'); opt('oMax', 'max');
+
+  /* bladwijzers, lussen, logboek */
+  let edit = null;
+  const undo = (arr, x, draw, txt) => { const i = arr.indexOf(x); arr.splice(i, 1); save(); draw(); toast(txt, 'Zet terug', () => { arr.splice(i, 0, x); save(); draw(); }); };
+  const editor = (x, f) => '<li data-id="' + x.id + '"><div class="edit">' + f + '<div class="row"><button class="main" data-a="ok">Klaar</button><button class="flat" data-a="del" style="margin-left:auto">🗑 Weghalen</button></div></div></li>';
+  const focusE = (ul) => { const i = ul.querySelector('[data-f=l],[data-f=x]'); if (i) i.focus(); };
+  function drawMarks(){ D.marks.sort((a, b) => a.t - b.t);
+    $('marks').innerHTML = D.marks.map(m => m.id === edit
+      ? editor(m, '<div class="row" style="flex-wrap:nowrap"><input data-f="t" value="' + fmt(m.t, m.t % 1) + '" style="width:92px" aria-label="Tijd"><input data-f="l" value="' + esc(m.l) + '" placeholder="Naam, bv. begin loopje" style="flex:1" aria-label="Naam"></div><textarea data-f="n" placeholder="Notitie (mag leeg)" aria-label="Notitie">' + esc(m.n) + '</textarea>')
+      : '<li data-id="' + m.id + '"><div class="item"><button class="go" data-a="go"><b>' + fmt(m.t) + '</b><span>' + esc(m.l || 'Bladwijzer') + '</span></button><button class="flat" data-a="loop" title="Lus tot de volgende bladwijzer" aria-label="Lus tot de volgende bladwijzer">🔁</button><button class="flat" data-a="edit" title="Wijzigen" aria-label="Wijzigen">✎</button></div>' + (m.n ? '<p class="note">' + esc(m.n) + '</p>' : '') + '</li>').join('') || '<li class="muted">Nog geen bladwijzers. Druk op B of op de knop hierboven.</li>';
+    focusE($('marks')); drawTicks(); }
+  function drawLoops(){ D.loops.sort((a, b) => a.a - b.a);
+    $('loops').innerHTML = D.loops.map(m => m.id === edit ? editor(m, '<span class="meta">' + fmt(m.a, 1) + ' – ' + fmt(m.b, 1) + '</span><input data-f="l" value="' + esc(m.l) + '" placeholder="Naam, bv. maat 12–16" aria-label="Naam">')
+      : '<li data-id="' + m.id + '"><div class="item"><button class="go" data-a="go"><b>' + fmt(m.a) + '–' + fmt(m.b) + '</b><span>' + esc(m.l || 'Lus') + '</span></button><button class="flat" data-a="edit" title="Wijzigen" aria-label="Wijzigen">✎</button></div></li>').join('') || '<li class="muted">Nog geen bewaarde lussen. Zet A en B onder de video en druk op "Bewaar lus".</li>';
+    focusE($('loops')); }
+  function drawLog(){ $('logs').innerHTML = D.log.slice().sort((a, b) => b.d - a.d).map(g => g.id === edit ? editor(g, '<textarea data-f="x" aria-label="Aantekening">' + esc(g.x) + '</textarea>')
+      : '<li data-id="' + g.id + '"><div class="item"><span class="meta" style="flex:1">' + when(g.d) + '</span>' + (g.t != null ? '<button data-a="go">▶ ' + fmt(g.t) + '</button>' : '') + '<button class="flat" data-a="edit" title="Wijzigen" aria-label="Wijzigen">✎</button></div><p class="logt">' + esc(g.x) + '</p></li>').join('');
+    focusE($('logs')); }
+  function drawPlayed(){ const m = Math.floor((P.days[day(Date.now())] || 0) / 60), tot = Math.floor(Object.values(P.days).reduce((a, b) => a + b, 0) / 60); $('played').textContent = 'Met deze video bezig: vandaag ' + m + ' min, in totaal ' + tot + ' min.'; }
+  const wire = (ul, arr, draw, go, name) => {
+    const commit = () => { const li = ul.querySelector('.edit'); if (!li) return; const x = arr().find(o => o.id === edit); edit = null; if (x){ li.querySelectorAll('[data-f]').forEach(i => { if (i.dataset.f === 't'){ const t = secs(i.value); if (t != null) x.t = t; } else x[i.dataset.f] = i.value.trim(); }); if (x.src) x.src = ''; save(); } };
+    ul.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const id = b.closest('li').dataset.id, x = arr().find(o => o.id === id); if (!x) return;
+      const a = b.dataset.a; if (a === 'del'){ edit = null; return undo(arr(), x, draw, name + ' weggehaald.'); }
+      if (a === 'ok'){ commit(); return draw(); }
+      if (a === 'edit'){ commit(); edit = id; return draw(); }
+      go(x, a); });
+    ul.addEventListener('keydown', e => { if (e.key === 'Escape' || (e.key === 'Enter' && (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey))){ e.preventDefault(); e.stopPropagation(); commit(); draw(); } });
+    return commit; };
+  const cM = wire($('marks'), () => D.marks, drawMarks, (m, a) => { if (a === 'loop'){ const n = D.marks.find(x => x.t > m.t + .5); if (!setLoop(m.t, n ? n.t : dur, true)) return; seek(m.t, true); } else seek(m.t); player && ready && player.playVideo(); }, 'Bladwijzer');
+  const cL = wire($('loops'), () => D.loops, drawLoops, m => { stopCount(); if (setLoop(m.a, m.b, true)){ seek(m.a, true); ready && player.playVideo(); } }, 'Lus');
+  const cG = wire($('logs'), () => D.log, drawLog, g => { seek(g.t); ready && player.playVideo(); }, 'Aantekening');
+  const addMark = () => { if (!ready) return; cM(); cL(); cG(); const m = { id:uid(), t:Math.round(now() * 10) / 10, l:'', n:'', src:'' }; D.marks.push(m); save();
+    if (big()){ drawMarks(); toast('✓ Bladwijzer op ' + fmt(m.t)); } else { edit = m.id; tab('m'); drawMarks(); } };
+  $('add').onclick = $('addq').onclick = addMark;
+  const tab = t => { S.tab = t; put('pos', S); for (const k of 'mlg') $('p' + k).hidden = k !== t; $('tabs').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-pressed', b.dataset.tab === t); }); };
+  $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) tab(b.dataset.tab); };
+  const addLog = () => { const x = $('logI').value.trim(); if (!x) return $('logI').focus(); D.log.push({ id:uid(), d:Date.now(), t:$('logT').checked ? Math.floor(now()) : null, x }); $('logI').value = ''; save(); drawLog(); };
+  $('logAdd').onclick = addLog; $('logI').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); addLog(); } else if (e.key === 'Escape') e.target.blur(); };
+  const near = d => { const t = now(), L = D.marks, m = d > 0 ? L.find(x => x.t > t + .3) : L.filter(x => x.t < t - 1.5).pop(); if (m){ seek(m.t); flash(m.l || fmt(m.t)); } else if (d < 0) seek(0); else flash('Geen volgende bladwijzer'); };
+  $('prev').onclick = () => near(-1); $('next').onclick = () => near(1);
+
+  /* tijdbalk */
+  const drawTicks = () => { $('ticks').innerHTML = dur ? D.marks.filter(m => m.t <= dur).map(m => '<i class="mk" style="left:' + m.t / dur * 100 + '%"></i>').join('') : ''; };
+  let drag = null, lastS = -1;
+  const paint = () => { const t = drag != null ? drag : now(), p = dur ? clamp(t / dur * 100, 0, 100) : 0; $('fill').style.width = p + '%'; $('knob').style.left = p + '%';
+    const s = Math.floor(t); if (s !== lastS){ lastS = s; $('time').textContent = fmt(t) + ' / ' + fmt(dur); $('logNow').textContent = fmt(t); $('tl').setAttribute('aria-valuenow', s); $('tl').setAttribute('aria-valuemax', Math.floor(dur)); $('tl').setAttribute('aria-valuetext', fmt(t));
+      let cur = null; D.marks.forEach(m => { if (m.t <= t + .3) cur = m.id; }); $('marks').querySelectorAll('li[data-id]').forEach(li => li.classList.toggle('now', li.dataset.id === cur)); } };
+  const at = e => { const r = $('tl').getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1) * dur; };
+  $('tl').onpointerdown = e => { if (!dur) return; $('tl').setPointerCapture(e.pointerId); drag = at(e); paint(); };
+  $('tl').onpointermove = e => { if (drag != null){ drag = at(e); paint(); flash(fmt(drag)); } };
+  $('tl').onpointerup = () => { if (drag != null){ const t = drag; drag = null; seek(t); $('tl').blur(); } }; $('tl').onpointercancel = () => drag = null;
+
+  /* knoppen en aanraken */
+  $('play').onclick = toggle; $('jump').onclick = e => { const b = e.target.closest('[data-j]'); if (b) jump(+b.dataset.j); };
+  let tapT = 0, tapTimer; $('cover').addEventListener('pointerup', e => { if (e.button) return; if (e.pointerType === 'mouse') return toggle();
+    const r = $('cover').getBoundingClientRect(), x = (e.clientX - r.left) / r.width, n = performance.now(), side = x < .35 ? -10 : x > .65 ? 10 : 0;
+    if (side && n - tapT < 320){ clearTimeout(tapTimer); tapT = n; return jump(side); } tapT = n; if (side) tapTimer = setTimeout(toggle, 330); else toggle(); });
+  const mute = () => { if (!ready) return; const m = !player.isMuted(); m ? player.mute() : player.unMute(); $('mute').textContent = m ? '🔇 Geluid uit' : '🔊 Geluid'; $('mute').classList.toggle('on', m); }; $('mute').onclick = mute;
+  const mir = () => { $('hold').classList.toggle('mirror', D.mirror); $('mirror').classList.toggle('on', D.mirror); }; const togMir = () => { D.mirror = !D.mirror; save(); mir(); }; $('mirror').onclick = togMir; mir();
+  const big = () => $('stage').classList.contains('big');
+  const full = async on => { if (on === undefined) on = !big(); $('stage').classList.toggle('big', on); $('full').innerHTML = on ? '✕<span>Klein</span>' : '⛶<span>Groot</span>'; document.body.style.overflow = on ? 'hidden' : '';
+    try { if (on && $('stage').requestFullscreen){ $('stage').append($('toast')); await $('stage').requestFullscreen(); } else if (!on){ document.body.append($('toast')); if (document.fullscreenElement) await document.exitFullscreen(); } } catch(e){} };
+  $('full').onclick = () => full(); document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && big()) full(false); });
+  $('copy').onclick = async () => { const u = new URLSearchParams({ v:vid }); if (D.name) u.set('n', D.name); D.marks.forEach(m => u.append('b', m.t + '|' + m.l)); D.loops.forEach(m => u.append('l', m.a + '|' + m.b + '|' + m.l)); const s = location.origin + location.pathname + '?' + u;
+    try { await navigator.clipboard.writeText(s); toast('✓ Gekopieerd. Open de link op je telefoon om alles daar te hebben.'); } catch(e){ prompt('Kopieer deze link:', s); } };
+
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || $('keys').open || e.target.matches('input:not([type=range]):not([type=checkbox]),textarea,select')) return;
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if ((k === ' ' || k === 'Enter') && e.target.matches('button,a,summary,input')) return;
+    const f = k === 'ArrowLeft' ? () => e.shiftKey ? near(-1) : jump(-5) : k === 'ArrowRight' ? () => e.shiftKey ? near(1) : jump(5) : /^\d$/.test(k) ? () => seek(dur * k / 10)
+      : ({ ' ':toggle, k:toggle, j:() => jump(-10), ';':() => jump(10), ',':() => jump(-.04), '.':() => jump(.04), Home:() => seek(0), End:() => seek(dur - 1), b:addMark, n:() => { if (big()) full(false); tab('g'); $('logI').focus(); }, '[':setA, ']':setB, l:togLoop, a:() => { if (lus.a != null) seek(lus.a, true); },
+        '-':() => setRate(rate - .05), '<':() => setRate(rate - .05), '+':() => setRate(rate + .05), '=':() => setRate(rate + .05), '>':() => setRate(rate + .05), r:() => setRate(1), m:mute, s:togMir, f:() => full(), Escape:() => { if (big()) full(false); }, '?':() => $('keys').showModal(),
+        ArrowUp:() => vol(5), ArrowDown:() => vol(-5) })[k];
+    if (f && (!e.repeat || /^Arrow|^[j;,.]$/.test(k))){ e.preventDefault(); f(); } else if (f) e.preventDefault(); });
+  const vol = d => { if (!ready) return; const v = clamp(player.getVolume() + d, 0, 100); player.setVolume(v); flash('Volume ' + Math.round(v)); };
+  // na klikken op de balk van YouTube de toetsen terug naar deze pagina halen
+  addEventListener('blur', () => setTimeout(() => { const a = document.activeElement; if (a && a.tagName === 'IFRAME'){ a.blur(); focus(); } }, 150));
+
+  /* YouTube */
+  const t0 = num0(q.get('t')), resume = !q.has('t') && P.t > 10 ? P.t : 0;
+  window.onYouTubeIframeAPIReady = () => { player = new YT.Player('player', { videoId:vid, host:'https://www.youtube-nocookie.com',
+    playerVars:{ autoplay:1, start:Math.floor(t0 || resume), rel:0, playsinline:1, modestbranding:1, iv_load_policy:3, disablekb:1 },
+    events:{
+      onReady:() => { ready = true; dur = player.getDuration() || 0; if (rate !== 1) setRate(rate, true); drawTicks(); drawLoop(); paint(); if (resume) toast('Verder waar je was: ' + fmt(resume), 'Vanaf het begin', () => seek(0)); },
+      onStateChange:e => { state = e.data; if (state === 1){ $('cover').hidden = false; const d = player.getDuration(); if (d && d !== dur){ dur = d; lastS = -1; drawTicks(); drawLoop(); }   // laag pas na de eerste start: op iPhone moet de eerste tik op de video zelf zijn
+          if (rate !== 1 && Math.abs(player.getPlaybackRate() - rate) > .01) player.setPlaybackRate(rate);
+          if (!D.name){ let n = ''; try { n = player.getVideoData().title; } catch(x){} if (n){ D.name = n; save(); setName(); } } }
+        else if (state === 0){ if (lus.on) again(); else { seek(0); player.pauseVideo(); } }   // aan het eind: geen "volgende video"-scherm
+        drawPlay(); },
+      onPlaybackRateChange:e => { if (Math.abs(e.data - rate) > .01 && performance.now() - rateAt > 1500){ rate = r2(e.data); drawRate(); } },
+      onError:e => { $('msg').innerHTML = '<span class="bad">' + (e.data === 101 || e.data === 150 ? 'De maker van deze video staat afspelen buiten YouTube niet toe.' : 'Deze video kan hier niet afspelen (fout ' + Number(e.data) + ').') + '</span> ' + link; }
+    } }); };
+  const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.onerror = () => { $('msg').innerHTML = '<span class="bad">De YouTube-speler kon niet laden.</span> ' + link; }; document.head.appendChild(sc);
+
+  let lastT = performance.now(), acc = 0;
+  setInterval(() => { const n = performance.now(), dt = Math.min(1.5, (n - lastT) / 1000); lastT = n; if (!ready) return; paint();
+    if (state === 1 && !cnt && lus.on && want == null && now() >= lus.b) again();
+    if (state === 1 || cnt){ const k = day(Date.now()); P.days[k] = (P.days[k] || 0) + dt; acc += dt; if (acc > 5) keep(); } }, 40);
+  const keep = () => { acc = 0; if (!ready) return; const t = now(); P.t = dur && t > dur - 10 ? 0 : t; put('pos', P); drawPlayed(); };
+  addEventListener('pagehide', keep); document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
+  drawMarks(); drawLoops(); drawLog(); drawPlayed(); drawLoop(); tab('mlg'.includes(S.tab) ? S.tab : 'm');
+})();
 </script>
 </body>
 </html>
