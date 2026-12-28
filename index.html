@@ -129,6 +129,8 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
         </details>
       </section>
 
+      <div class="row" style="margin-top:12px" id="weer" role="group" aria-label="Weergave"><span class="muted">Weergave</span><button data-w="0">Eigen speler</button><button data-w="1">YouTube</button></div>
+      <p class="muted" id="weerT" style="margin:6px 0 0"></p>
       <div class="row" style="margin-top:12px"><button id="mute">🔊 Geluid</button><button id="mirror">⇋ Spiegelbeeld</button><button id="copy">🔗 Kopieer link met bladwijzers</button></div>
       <p class="msg" id="msg"></p>
     </div>
@@ -161,7 +163,7 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
 <tr><td>spatie of K</td><td>afspelen / pauze</td></tr><tr><td>← →</td><td>5 seconden</td></tr><tr><td>J · L</td><td>10 seconden terug · vooruit</td></tr><tr><td>, · .</td><td>klein stapje (bij pauze ongeveer één beeldje)</td></tr>
 <tr><td>0 – 9</td><td>naar 0% – 90%</td></tr><tr><td>Home · End</td><td>begin · eind</td></tr><tr><td>Shift + ← →</td><td>vorige / volgende bladwijzer</td></tr>
 <tr><td>B</td><td>bladwijzer op dit moment</td></tr><tr><td>N</td><td>aantekening in het logboek</td></tr><tr><td>[ · ]</td><td>begin (A) · einde (B) van de lus</td></tr><tr><td>O</td><td>lus aan / uit</td></tr><tr><td>A</td><td>terug naar het begin van de lus</td></tr>
-<tr><td>− · + of &lt; · &gt;</td><td>langzamer · sneller</td></tr><tr><td>R</td><td>terug naar 1×</td></tr><tr><td>↑ ↓</td><td>volume (niet op iPhone)</td></tr><tr><td>M</td><td>geluid uit / aan</td></tr><tr><td>S</td><td>spiegelbeeld</td></tr><tr><td>F</td><td>groot / volledig scherm</td></tr>
+<tr><td>− · + of &lt; · &gt;</td><td>langzamer · sneller</td></tr><tr><td>R</td><td>terug naar 1×</td></tr><tr><td>↑ ↓</td><td>volume (niet op iPhone)</td></tr><tr><td>M</td><td>geluid uit / aan</td></tr><tr><td>S</td><td>spiegelbeeld</td></tr><tr><td>F</td><td>groot / volledig scherm</td></tr><tr><td>Y</td><td>weergave: eigen speler / YouTube</td></tr>
 </tbody></table><p class="muted">Op je telefoon: dubbeltik links of rechts op de video = 10 seconden.</p></dialog>
 
 <script>
@@ -365,7 +367,7 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
     const r = $('cover').getBoundingClientRect(), x = (e.clientX - r.left) / r.width, n = performance.now(), side = x < .35 ? -10 : x > .65 ? 10 : 0;
     if (side && n - tapT < 320){ clearTimeout(tapTimer); tapT = n; return jump(side); } tapT = n; if (side) tapTimer = setTimeout(toggle, 330); else toggle(); });
   const mute = () => { if (!ready) return; const m = !player.isMuted(); m ? player.mute() : player.unMute(); $('mute').textContent = m ? '🔇 Geluid uit' : '🔊 Geluid'; $('mute').classList.toggle('on', m); }; $('mute').onclick = mute;
-  const mir = () => { $('hold').classList.toggle('mirror', D.mirror); $('mirror').classList.toggle('on', D.mirror); }; const togMir = () => { D.mirror = !D.mirror; save(); mir(); }; $('mirror').onclick = togMir; mir();
+  const mir = () => { $('hold').classList.toggle('mirror', D.mirror && !S.yt); $('mirror').hidden = !!S.yt; $('mirror').classList.toggle('on', D.mirror); }; const togMir = () => { if (S.yt) return toast('Spiegelbeeld werkt alleen in Eigen speler.'); D.mirror = !D.mirror; save(); mir(); }; $('mirror').onclick = togMir; mir();
   const big = () => $('stage').classList.contains('big');
   const full = async on => { if (on === undefined) on = !big(); $('stage').classList.toggle('big', on); $('full').innerHTML = on ? '✕<span>Klein</span>' : '⛶<span>Groot</span>'; document.body.style.overflow = on ? 'hidden' : '';
     try { if (on && $('stage').requestFullscreen){ $('stage').append($('toast')); await $('stage').requestFullscreen(); } else if (!on){ document.body.append($('toast')); if (document.fullscreenElement) await document.exitFullscreen(); } } catch(e){} };
@@ -379,27 +381,41 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
     if ((k === ' ' || k === 'Enter') && e.target.matches('button,a,summary,input')) return;
     const f = k === 'ArrowLeft' ? () => e.shiftKey ? near(-1) : jump(-5) : k === 'ArrowRight' ? () => e.shiftKey ? near(1) : jump(5) : /^\d$/.test(k) ? () => seek(dur * k / 10)
       : ({ ' ':toggle, k:toggle, j:() => jump(-10), l:() => jump(10), ',':() => jump(-.04), '.':() => jump(.04), Home:() => seek(0), End:() => seek(dur - 1), b:addMark, n:() => { if (big()) full(false); tab('g'); $('logI').focus(); }, '[':setA, ']':setB, o:togLoop, a:() => { if (lus.a != null) seek(lus.a, true); },
-        '-':() => setRate(rate - .05), '<':() => setRate(rate - .05), '+':() => setRate(rate + .05), '=':() => setRate(rate + .05), '>':() => setRate(rate + .05), r:() => setRate(1), m:mute, s:togMir, f:() => full(), Escape:() => { if (big()) full(false); }, '?':() => $('keys').showModal(),
+        '-':() => setRate(rate - .05), '<':() => setRate(rate - .05), '+':() => setRate(rate + .05), '=':() => setRate(rate + .05), '>':() => setRate(rate + .05), r:() => setRate(1), m:mute, s:togMir, f:() => full(), y:() => setWeer(!S.yt), Escape:() => { if (big()) full(false); }, '?':() => $('keys').showModal(),
         ArrowUp:() => vol(5), ArrowDown:() => vol(-5) })[k];
     if (f && (!e.repeat || /^Arrow|^[jl,.]$/.test(k))){ e.preventDefault(); f(); } else if (f) e.preventDefault(); });
   const vol = d => { if (!ready) return; const v = clamp(player.getVolume() + d, 0, 100); player.setVolume(v); flash('Volume ' + Math.round(v)); };
   // na klikken op de balk van YouTube de toetsen terug naar deze pagina halen
-  addEventListener('blur', () => setTimeout(() => { const a = document.activeElement; if (a && a.tagName === 'IFRAME'){ a.blur(); focus(); } }, 150));
+  // (niet in de weergave YouTube: daar zou het menu van YouTube dan dichtklappen)
+  addEventListener('blur', () => S.yt || setTimeout(() => { const a = document.activeElement; if (a && a.tagName === 'IFRAME'){ a.blur(); focus(); } }, 150));
 
   /* YouTube */
   const t0 = num0(q.get('t')), resume = !q.has('t') && P.t > 10 ? P.t : 0;
-  window.onYouTubeIframeAPIReady = () => { player = new YT.Player('player', { videoId:vid, host:'https://www.youtube-nocookie.com',
-    playerVars:{ autoplay:1, controls:0, start:Math.floor(t0 || resume), rel:0, playsinline:1, modestbranding:1, iv_load_policy:3, disablekb:1 },
+  /* weergave: eigen speler (eigen balk, laag over de video) of YouTube (balk, menu en volledig scherm van YouTube zelf).
+     De balk ligt vast bij het maken van de speler, dus wisselen = opnieuw maken op dezelfde plek. */
+  let gen = 0, gewisseld = false;
+  const maak = (start, speel, stil) => { const g = ++gen, ik = f => e => { if (g === gen) f(e); };
+    player = new YT.Player('player', { videoId:vid, host:'https://www.youtube-nocookie.com',
+    playerVars:{ autoplay:speel ? 1 : 0, controls:S.yt ? 1 : 0, fs:1, start:Math.floor(start), rel:0, playsinline:1, modestbranding:1, iv_load_policy:3, disablekb:S.yt ? 0 : 1 },
     events:{
-      onReady:() => { ready = true; dur = player.getDuration() || 0; if (rate !== 1) setRate(rate, true); drawTicks(); drawLoop(); paint(); if (resume) toast('Verder waar je was: ' + fmt(resume), 'Vanaf het begin', () => seek(0)); },
-      onStateChange:e => { state = e.data; if (state === 1){ $('cover').hidden = false; const d = player.getDuration(); if (d && d !== dur){ dur = d; lastS = -1; drawTicks(); drawLoop(); }   // laag pas na de eerste start: op iPhone moet de eerste tik op de video zelf zijn
+      onReady:ik(() => { ready = true; if (stil) player.mute(); dur = player.getDuration() || 0; if (rate !== 1) setRate(rate, true); drawTicks(); drawLoop(); paint(); if (resume && !gewisseld) toast('Verder waar je was: ' + fmt(resume), 'Vanaf het begin', () => seek(0)); }),
+      onStateChange:ik(e => { state = e.data; if (state === 1){ $('cover').hidden = !!S.yt; const d = player.getDuration(); if (d && d !== dur){ dur = d; lastS = -1; drawTicks(); drawLoop(); }   // laag pas na de eerste start: op iPhone moet de eerste tik op de video zelf zijn
           if (rate !== 1 && Math.abs(player.getPlaybackRate() - rate) > .01) player.setPlaybackRate(rate);
           if (!D.name){ let n = ''; try { n = player.getVideoData().title; } catch(x){} if (n){ D.name = n; save(); setName(); } } }
         else if (state === 0){ if (lus.on) again(); else { seek(0); player.pauseVideo(); } }   // aan het eind: geen "volgende video"-scherm
-        drawPlay(); },
-      onPlaybackRateChange:e => { if (Math.abs(e.data - rate) > .01 && performance.now() - rateAt > 1500){ rate = r2(e.data); drawRate(); } },
-      onError:e => { $('msg').innerHTML = '<span class="bad">' + (e.data === 101 || e.data === 150 ? 'De maker van deze video staat afspelen buiten YouTube niet toe.' : 'Deze video kan hier niet afspelen (fout ' + Number(e.data) + ').') + '</span> ' + link; }
+        drawPlay(); }),
+      onPlaybackRateChange:ik(e => { if (Math.abs(e.data - rate) > .01 && performance.now() - rateAt > 1500){ rate = r2(e.data); drawRate(); } }),
+      onError:ik(e => { $('msg').innerHTML = '<span class="bad">' + (e.data === 101 || e.data === 150 ? 'De maker van deze video staat afspelen buiten YouTube niet toe.' : 'Deze video kan hier niet afspelen (fout ' + Number(e.data) + ').') + '</span> ' + link; })
     } }); };
+  const drawWeer = () => { $('weer').querySelectorAll('button').forEach(b => { const a = (b.dataset.w === '1') === !!S.yt; b.classList.toggle('on', a); b.setAttribute('aria-pressed', a); });
+    $('weerT').textContent = S.yt ? 'De gewone balk van YouTube, met het gewone volledige scherm (vierkantje rechtsonder in de video). Bladwijzers, lus en tempo hieronder blijven werken.' : ''; mir(); };
+  const setWeer = on => { on = !!on; if (on === !!S.yt) return; S.yt = on; put('pos', S); drawWeer(); if (!player) return;
+    const t = ready ? now() : t0 || resume, speel = state === 1 || state === 3; let stil = false; try { stil = player.isMuted(); } catch(e){}
+    gewisseld = true; stopCount(); ready = false; state = -1; want = null; $('cover').hidden = true; gen++; try { player.destroy(); } catch(e){}
+    $('hold').innerHTML = '<div id="player"></div>'; maak(t, speel, stil); drawPlay(); };
+  $('weer').onclick = e => { const b = e.target.closest('[data-w]'); if (b) setWeer(b.dataset.w === '1'); };
+  drawWeer();
+  window.onYouTubeIframeAPIReady = () => maak(t0 || resume, true, false);
   const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.onerror = () => { $('msg').innerHTML = '<span class="bad">De YouTube-speler kon niet laden.</span> ' + link; }; document.head.appendChild(sc);
 
   let lastT = performance.now(), acc = 0;
