@@ -93,6 +93,30 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
 @media (max-width:560px){#stage .row{flex-wrap:nowrap}#full span{display:none}.jump{grid-template-columns:repeat(4,1fr)}.jump #play{grid-column:1/-1;grid-row:1}.big .jump button{min-height:36px}}
 #weer button{flex:1}#weerT:empty{display:none}
 @media (max-width:560px){#title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:17px;line-height:1.3}}
+/* bibliotheek */
+.ic{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.bar{display:flex;gap:8px;align-items:center;margin:24px 0 8px}.bar h2{margin:0;flex:1}
+.bar select{font-size:16px;padding:4px 8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 4px}
+.chips button{border-radius:99px;padding:4px 14px}.chips i{font-style:normal;color:var(--muted);font-size:13px}
+.grp{font-size:14px;font-weight:600;color:var(--muted);margin:18px 0 0}
+.lib{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+.lib li{display:flex;background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.lib li:hover{border-color:var(--accent)}
+.lib .open{flex:1;display:flex;gap:12px;padding:10px 0 10px 10px;color:var(--ink);text-decoration:none;align-items:center;border-radius:12px}
+.lib .open:focus-visible{outline-offset:-3px}
+.th{position:relative;flex:none;width:clamp(136px,40%,190px);aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:var(--paper2);display:grid;place-items:center;color:var(--muted)}
+.th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.th .len{position:absolute;right:5px;bottom:7px;background:#000c;color:#fff;font-size:12px;line-height:1.5;padding:0 5px;border-radius:4px;font-variant-numeric:tabular-nums}
+.th .far{position:absolute;left:0;bottom:0;height:4px;background:var(--accent)}
+.lib .tx{flex:1}.lib .tx b{font-weight:600;font-size:15px;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+.lib .tx .meta{display:block;line-height:1.4;margin-top:3px}
+.lib .do{flex:none;display:flex;flex-direction:column;justify-content:space-between;padding:4px}
+.lib .do button{width:44px;height:44px;padding:0}
+.lib .do [data-del]:hover{color:var(--bad)}
+button.del{background:var(--bad);border-color:var(--bad);color:#2a0710;font-weight:600}
+dialog h2{margin:0 0 8px}dialog p{margin:0 0 8px;overflow-wrap:anywhere}dialog label{display:block;margin-top:10px;font-size:14px;color:var(--muted)}dialog label input,dialog label select{width:100%;margin-top:4px}
+.end{justify-content:flex-end;margin-top:16px}
 </style>
 </head>
 <body>
@@ -153,7 +177,10 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
   <div id="homeV" hidden>
     <form class="row" id="openF"><input id="openI" style="flex:1 1 220px" placeholder="Plak een YouTube-link" aria-label="YouTube-link" autocomplete="off"><button class="main">Openen</button></form>
     <p class="msg bad" id="openM" role="alert"></p>
-    <h2>Mijn video's</h2><ul class="list" id="vids"></ul>
+    <div class="bar"><h2>Mijn video's</h2><select id="sort" aria-label="Volgorde"><option value="last">Laatst bekeken</option><option value="time">Meest geoefend</option><option value="name">Naam A–Z</option></select></div>
+    <div class="chips" id="chips" role="group" aria-label="Mappen"></div>
+    <input id="findV" type="search" style="width:100%;margin-top:6px" placeholder="Zoek een video" aria-label="Zoek een video" hidden>
+    <div id="vids"></div>
     <h2>Logboek van alle video's</h2><input id="find" style="width:100%" placeholder="Zoek in je aantekeningen en bladwijzers" aria-label="Zoeken"><ul class="list" id="all"></ul>
     <h2>Back-up</h2><p class="muted">Alles staat alleen in deze browser. Bewaar af en toe een bestand, of zet het hiermee over naar je telefoon.</p>
     <div class="row"><button id="exp">💾 Back-up opslaan</button><button id="imp">📂 Back-up toevoegen</button><input type="file" id="impF" accept=".json,application/json" hidden></div>
@@ -161,6 +188,8 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
 </main>
 
 <div class="toast" id="toast" role="status" hidden><span></span><button hidden></button></div>
+<dialog id="delD" aria-labelledby="delH"><h2 id="delH">Weet je zeker dat je deze video wilt verwijderen?</h2><p id="delN" style="font-weight:600"></p><p class="muted" id="delW"></p><div class="row end"><button id="delNo">Annuleren</button><button id="delYes" class="del">Verwijderen</button></div></dialog>
+<dialog id="edD" aria-labelledby="edH"><form method="dialog" id="edF"><h2 id="edH">Video wijzigen</h2><label>Naam<input id="edN" autocomplete="off"></label><label>Map<select id="edM"></select></label><label id="edL" hidden>Naam van de nieuwe map<input id="edX" maxlength="30" autocomplete="off"></label><div class="row end"><button type="button" id="edNo">Annuleren</button><button class="main">Bewaar</button></div></form></dialog>
 <dialog id="keys"><div class="row"><h2 style="margin:0;flex:1">Toetsen</h2><button id="keysX">Sluiten</button></div>
 <table style="margin-top:10px"><tbody>
 <tr><td>spatie of K</td><td>afspelen / pauze</td></tr><tr><td>← →</td><td>5 seconden</td></tr><tr><td>J · L</td><td>10 seconden terug · vooruit</td></tr><tr><td>, · .</td><td>klein stapje (bij pauze ongeveer één beeldje)</td></tr>
@@ -209,7 +238,8 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
   if (!db) toast('Deze browser bewaart niets (privévenster?). Je bladwijzers verdwijnen als je sluit.');
   const num = x => Number.isFinite(+x) ? Math.max(0, +x) : 0;
   const cid = x => /^[\w-]{1,40}$/.test(x) ? String(x) : uid();
-  const clean = o => ({ v:o.v, name:String(o.name || ''), last:num(o.last), rate:clamp(+o.rate || 1, .25, 2), mirror:!!o.mirror, seen:[].concat(o.seen || []).map(String),
+  const TRASH = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>', PEN = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg>';
+  const clean = o => ({ v:o.v, name:String(o.name || ''), map:String(o.map || '').slice(0, 30), dur:num(o.dur), last:num(o.last), rate:clamp(+o.rate || 1, .25, 2), mirror:!!o.mirror, seen:[].concat(o.seen || []).map(String),
     marks:[].concat(o.marks || []).map(m => ({ id:cid(m.id), t:num(m.t), l:String(m.l || ''), n:String(m.n || ''), src:m.src ? String(m.src) : '' })),
     loops:[].concat(o.loops || []).map(m => ({ id:cid(m.id), a:num(m.a), b:num(m.b), l:String(m.l || '') })).filter(m => m.b > m.a),
     log:[].concat(o.log || []).map(m => ({ id:cid(m.id), d:num(m.d), t:m.t == null ? null : num(m.t), x:String(m.x || '') })) });
@@ -224,22 +254,54 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
   if (!vid){
     $('homeV').hidden = false; $('help').hidden = true;
     let L = [];
-    const load = async () => { L = (await all('videos')).map(clean).sort((a, b) => b.last - a.last); draw(); find(); };
-    const draw = () => { $('vids').innerHTML = L.map(o => '<li class="item"><a class="btn go" href="?v=' + o.v + '"><span>' + esc(o.name || o.v) + '<br><span class="meta">' + o.marks.length + ' bladwijzers · ' + o.loops.length + ' lussen · ' + o.log.length + ' aantekeningen</span></span></a><button class="flat" data-del="' + o.v + '" aria-label="Video weghalen" title="Weghalen">🗑</button></li>').join('') || '<li class="muted">Nog geen video\'s. Plak hierboven een link, of open een opname vanuit Resonance.</li>'; };
+    const load = async () => { L = (await all('videos')).map(clean); PS = new Map((await all('pos')).map(p => [p.v, p])); draw(); find(); };
+    /* mappen: zelf gekozen (o.map) of geraden uit de titel */
+    const VAST = ['Viool', 'Piano', 'Gehoor en ritme', 'Theorie'], REST = 'Overig';
+    const raad = n => { n = n.toLowerCase(); return /viool|violin|accolay|flesch|[sš]ev[cč][ií]k|rieding|seitz|\bsitt\b/.test(n) ? 'Viool' : /ear training|gehoor|solf[eè]ge|rhythm|ritme|practice pad|drum/.test(n) ? 'Gehoor en ritme'
+      : /piano|chopin|nocturne|impromptu|solfeggietto/.test(n) ? 'Piano' : /theor|harmon|counterpoint|contrapunt|chord|akkoord/.test(n) ? 'Theorie' : REST; };
+    const mapOf = o => o.map || raad(o.name);
+    const maps = () => { const h = new Set(L.map(mapOf)); return [...VAST.filter(m => h.has(m)), ...[...h].filter(m => !VAST.includes(m) && m !== REST).sort((a, b) => a.localeCompare(b, 'nl')), ...(h.has(REST) ? [REST] : [])]; };
+    const T = Object.assign({ v:'_lib', sort:'last', map:'' }, await get('pos', '_lib')); let PS = new Map();
+    const mins = v => Math.floor(Object.values((PS.get(v) || {}).days || {}).reduce((a, b) => a + b, 0) / 60);
+    const ago = d => { const x = new Date(), y = new Date(d), n = Math.round((new Date(x.getFullYear(), x.getMonth(), x.getDate()) - new Date(y.getFullYear(), y.getMonth(), y.getDate())) / 864e5); return !d ? '' : n <= 0 ? 'vandaag' : n === 1 ? 'gisteren' : n < 7 ? n + ' dagen geleden' : y.toLocaleDateString('nl-NL', { day:'numeric', month:'short', year:y.getFullYear() === x.getFullYear() ? undefined : 'numeric' }); };
+    const tel = (n, a, b) => n ? n + ' ' + (n === 1 ? a : b) : '';
+    const wat = o => [tel(o.marks.length, 'bladwijzer', 'bladwijzers'), tel(o.loops.length, 'lus', 'lussen'), tel(o.log.length, 'aantekening', 'aantekeningen')].filter(Boolean);
+    const item = o => { const t = num((PS.get(o.v) || {}).t), m = mins(o.v), w = wat(o);
+      return '<li><a class="open" href="?v=' + o.v + '"><span class="th">▶&#xFE0E;<img src="https://i.ytimg.com/vi/' + o.v + '/mqdefault.jpg" alt="" loading="lazy">' + (o.dur ? '<span class="len">' + fmt(o.dur) + '</span>' + (t > 10 ? '<span class="far" style="width:' + clamp(t / o.dur * 100, 2, 100) + '%"></span>' : '') : '') + '</span><span class="tx"><b>' + esc(o.name || 'Video zonder naam') + '</b><span class="meta">' + [ago(o.last), m ? m + ' min geoefend' : ''].filter(Boolean).join(' · ') + '</span>' + (w.length ? '<span class="meta">' + w.join(' · ') + '</span>' : '') + '</span></a>'
+        + '<span class="do"><button class="flat" data-ed="' + o.v + '" aria-label="Naam of map wijzigen" title="Naam of map wijzigen">' + PEN + '</button><button class="flat" data-del="' + o.v + '" aria-label="Video verwijderen" title="Verwijderen">' + TRASH + '</button></span></li>'; };
+    const draw = () => { const M = maps(); if (T.map && !M.includes(T.map)) T.map = '';
+      $('sort').value = T.sort; $('sort').hidden = L.length < 2; $('chips').hidden = M.length < 2;
+      $('chips').innerHTML = [''].concat(M).map(m => '<button data-m="' + esc(m) + '" class="' + (m === T.map ? 'on' : '') + '" aria-pressed="' + (m === T.map) + '">' + esc(m || 'Alles') + ' <i>' + (m ? L.filter(o => mapOf(o) === m).length : L.length) + '</i></button>').join('');
+      $('findV').hidden = L.length < 6; const s = L.length < 6 ? '' : $('findV').value.trim().toLowerCase();
+      const F = L.filter(o => (!T.map || mapOf(o) === T.map) && (!s || o.name.toLowerCase().includes(s))).sort((a, b) => T.sort === 'name' ? a.name.localeCompare(b.name, 'nl', { numeric:true }) : (T.sort === 'time' ? mins(b.v) - mins(a.v) : 0) || b.last - a.last);
+      $('vids').innerHTML = M.map(m => { const G = F.filter(o => mapOf(o) === m); return G.length ? (M.length > 1 && !T.map ? '<h3 class="grp">' + esc(m) + '</h3>' : '') + '<ul class="lib">' + G.map(item).join('') + '</ul>' : ''; }).join('') || '<p class="muted">' + (L.length ? 'Geen video gevonden.' : 'Nog geen video\'s. Plak hierboven een link, of open een opname vanuit Resonance.') + '</p>'; };
+    $('vids').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);   // geen thumbnail (offline): dan blijft ▶ staan
+    $('findV').oninput = draw; $('sort').onchange = e => { T.sort = e.target.value; put('pos', T); draw(); };
+    $('chips').onclick = e => { const b = e.target.closest('[data-m]'); if (b){ T.map = b.dataset.m; put('pos', T); draw(); } };
     const find = () => { const s = $('find').value.trim().toLowerCase(), R = [];
       L.forEach(o => { o.log.forEach(g => R.push({ o, d:g.d, t:g.t, x:g.x })); if (s) o.marks.forEach(m => R.push({ o, d:0, t:m.t, x:'Bladwijzer: ' + m.l + (m.n ? '\n' + m.n : '') })); });
       const F = R.filter(r => !s || (r.x + ' ' + r.o.name).toLowerCase().includes(s)).sort((a, b) => b.d - a.d);
       $('all').innerHTML = F.slice(0, 200).map(r => '<li><span class="meta">' + (r.d ? when(r.d) + ' · ' : '') + '</span><a href="?v=' + r.o.v + (r.t != null ? '&t=' + Math.floor(r.t) : '') + '">' + esc(r.o.name || r.o.v) + (r.t != null ? ' · ' + fmt(r.t) : '') + '</a><p class="logt">' + esc(r.x) + '</p></li>').join('') || '<li class="muted">' + (s ? 'Niets gevonden.' : 'Nog geen aantekeningen.') + '</li>'; };
     $('find').oninput = find;
     $('openF').onsubmit = e => { e.preventDefault(); const p = parse($('openI').value); if (!p) return $('openM').textContent = 'Dit lijkt geen YouTube-link. Kopieer de link van de video (Delen → Kopiëren).'; location.href = '?v=' + p.v + (p.t ? '&t=' + p.t : ''); };
-    $('vids').onclick = async e => { const b = e.target.closest('[data-del]'); if (!b) return; const o = await get('videos', b.dataset.del), p = await get('pos', b.dataset.del); await del('videos', b.dataset.del); await del('pos', b.dataset.del); await load();
-      toast('Video met aantekeningen weggehaald.', 'Zet terug', async () => { await put('videos', o); if (p) await put('pos', p); load(); }); };
+    let kies = null;
+    const weg = async v => { const o = await get('videos', v), p = await get('pos', v); if (!o) return; await del('videos', v); await del('pos', v); await load();
+      toast('Video verwijderd.', 'Zet terug', async () => { await put('videos', o); if (p) await put('pos', p); load(); }); };
+    $('vids').onclick = e => { const b = e.target.closest('[data-del],[data-ed]'); if (!b) return; kies = L.find(o => o.v === (b.dataset.del || b.dataset.ed)); if (!kies) return;
+      if (b.dataset.del){ const w = wat(kies), m = mins(kies.v); if (m) w.push(m + ' min oefentijd'); $('delN').textContent = kies.name || 'Video zonder naam'; $('delW').textContent = w.length ? 'Dit gaat ook weg: ' + w.join(', ') + '.' : 'Je hebt bij deze video nog niets bewaard.'; $('delD').showModal(); $('delNo').focus(); }
+      else { const M = [...new Set([...VAST, ...maps(), REST])]; $('edN').value = kies.name; $('edM').innerHTML = M.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('') + '<option value="+">＋ Nieuwe map…</option>'; $('edM').value = mapOf(kies); $('edX').value = ''; $('edL').hidden = true; $('edD').showModal(); $('edM').focus(); } };
+    $('delNo').onclick = () => $('delD').close(); $('delYes').onclick = () => { $('delD').close(); weg(kies.v); };
+    $('edNo').onclick = () => $('edD').close(); $('edM').onchange = () => { $('edL').hidden = $('edM').value !== '+'; if (!$('edL').hidden) $('edX').focus(); };
+    for (const d of ['delD', 'edD']) $(d).onclick = e => { if (e.target !== $(d)) return; const r = $(d).getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $(d).close(); };   // tik ernaast = annuleren
+    $('edF').onsubmit = async e => { e.preventDefault(); const nieuw = $('edM').value === '+', m = nieuw ? $('edX').value.trim() : $('edM').value; if (!m) return $('edX').focus();
+      const o = clean(await get('videos', kies.v) || kies), was = mapOf(o); o.name = $('edN').value.trim() || o.name; if (m !== was || o.map || raad(o.name) !== m) o.map = maps().concat(VAST, REST).find(x => x.toLowerCase() === m.toLowerCase()) || m;
+      await put('videos', o); $('edD').close(); load(); };
     $('exp').onclick = async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app:'speler', versie:1, datum:new Date().toISOString(), videos:await all('videos'), pos:await all('pos') })], { type:'application/json' })); a.download = 'speler-backup-' + day(Date.now()) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
     $('imp').onclick = () => $('impF').click();
     $('impF').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
       try { const j = JSON.parse(await f.text()); if (j.app !== 'speler' || !Array.isArray(j.videos)) throw 0; let n = 0;
         for (const raw of j.videos){ if (!raw || !/^[\w-]{11}$/.test(raw.v)) continue; const a = clean(raw), had = await get('videos', a.v), b = had && clean(had);
-          if (b){ for (const k of ['marks', 'loops', 'log']){ const ids = new Set(b[k].map(x => x.id)); b[k].push(...a[k].filter(x => !ids.has(x.id))); } b.seen = [...new Set(b.seen.concat(a.seen))]; b.name = b.name || a.name; b.last = Math.max(a.last, b.last); }
+          if (b){ for (const k of ['marks', 'loops', 'log']){ const ids = new Set(b[k].map(x => x.id)); b[k].push(...a[k].filter(x => !ids.has(x.id))); } b.seen = [...new Set(b.seen.concat(a.seen))]; b.name = b.name || a.name; b.map = b.map || a.map; b.dur = b.dur || a.dur; b.last = Math.max(a.last, b.last); }
           await put('videos', b || a); n++; }
         for (const p of [].concat(j.pos || [])) if (p && /^[\w-]{11}$/.test(p.v) && !await get('pos', p.v)) await put('pos', { v:p.v, t:num(p.t), days:Object.fromEntries(Object.entries(p.days || {}).map(([k, x]) => [k, num(x)])) });
         await load(); toast('✓ ' + n + " video's toegevoegd. Wat je al had, is gebleven.");
@@ -316,7 +378,7 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
   /* bladwijzers, lussen, logboek */
   let edit = null;
   const undo = (arr, x, draw, txt) => { const i = arr.indexOf(x); arr.splice(i, 1); save(); draw(); toast(txt, 'Zet terug', () => { arr.splice(i, 0, x); save(); draw(); }); };
-  const editor = (x, f) => '<li data-id="' + x.id + '"><div class="edit">' + f + '<div class="row"><button class="main" data-a="ok">Klaar</button><button class="flat" data-a="del" style="margin-left:auto">🗑 Weghalen</button></div></div></li>';
+  const editor = (x, f) => '<li data-id="' + x.id + '"><div class="edit">' + f + '<div class="row"><button class="main" data-a="ok">Klaar</button><button class="flat" data-a="del" style="margin-left:auto">' + TRASH + ' Weghalen</button></div></div></li>';
   const focusE = (ul) => { const i = ul.querySelector('[data-f=l],[data-f=x]'); if (i) i.focus(); };
   function drawMarks(){ D.marks.sort((a, b) => a.t - b.t);
     $('marks').innerHTML = D.marks.map(m => m.id === edit
@@ -396,13 +458,14 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
   const t0 = num0(q.get('t')), resume = !q.has('t') && P.t > 10 ? P.t : 0;
   /* weergave: eigen speler (eigen balk, laag over de video) of YouTube (balk, menu en volledig scherm van YouTube zelf).
      De balk ligt vast bij het maken van de speler, dus wisselen = opnieuw maken op dezelfde plek. */
+  const bewaarDur = () => { if (dur && Math.abs(dur - D.dur) > 1){ D.dur = Math.round(dur); save(); } };   // lengte voor de bibliotheek
   let gen = 0, gewisseld = false;
   const maak = (start, speel, stil) => { const g = ++gen, ik = f => e => { if (g === gen) f(e); };
     player = new YT.Player('player', { videoId:vid, host:'https://www.youtube-nocookie.com',
     playerVars:{ autoplay:speel ? 1 : 0, controls:S.yt ? 1 : 0, fs:1, start:Math.floor(start), rel:0, playsinline:1, modestbranding:1, iv_load_policy:3, disablekb:S.yt ? 0 : 1 },
     events:{
-      onReady:ik(() => { ready = true; if (stil) player.mute(); dur = player.getDuration() || 0; if (rate !== 1) setRate(rate, true); drawTicks(); drawLoop(); paint(); if (resume && !gewisseld) toast('Verder waar je was: ' + fmt(resume), 'Vanaf het begin', () => seek(0)); }),
-      onStateChange:ik(e => { state = e.data; if (state === 1){ $('cover').hidden = !!S.yt; const d = player.getDuration(); if (d && d !== dur){ dur = d; lastS = -1; drawTicks(); drawLoop(); }   // laag pas na de eerste start: op iPhone moet de eerste tik op de video zelf zijn
+      onReady:ik(() => { ready = true; if (stil) player.mute(); dur = player.getDuration() || 0; bewaarDur(); if (rate !== 1) setRate(rate, true); drawTicks(); drawLoop(); paint(); if (resume && !gewisseld) toast('Verder waar je was: ' + fmt(resume), 'Vanaf het begin', () => seek(0)); }),
+      onStateChange:ik(e => { state = e.data; if (state === 1){ $('cover').hidden = !!S.yt; const d = player.getDuration(); if (d && d !== dur){ dur = d; bewaarDur(); lastS = -1; drawTicks(); drawLoop(); }   // laag pas na de eerste start: op iPhone moet de eerste tik op de video zelf zijn
           if (rate !== 1 && Math.abs(player.getPlaybackRate() - rate) > .01) player.setPlaybackRate(rate);
           if (!D.name){ let n = ''; try { n = player.getVideoData().title; } catch(x){} if (n){ D.name = n; save(); setName(); } } }
         else if (state === 0){ if (lus.on) again(); else { seek(0); player.pauseVideo(); } }   // aan het eind: geen "volgende video"-scherm
