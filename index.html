@@ -93,6 +93,9 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
 @media (max-width:560px){#stage .row{flex-wrap:nowrap}#full span{display:none}.jump{grid-template-columns:repeat(4,1fr)}.jump #play{grid-column:1/-1;grid-row:1}.big .jump button{min-height:36px}}
 #weer button{flex:1}#weerT:empty{display:none}
 @media (max-width:560px){#title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:17px;line-height:1.3}}
+/* back-up */
+#wolk{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:12px 0 0;padding:8px 8px 8px 14px;background:var(--soft);border-radius:12px;font-size:14px}
+#wolkF label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
 /* bibliotheek */
 .ic{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .bar{display:flex;gap:8px;align-items:center;margin:24px 0 8px}.bar h2{margin:0;flex:1}
@@ -177,12 +180,21 @@ dialog h2{margin:0 0 8px}dialog p{margin:0 0 8px;overflow-wrap:anywhere}dialog l
   <div id="homeV" hidden>
     <form class="row" id="openF"><input id="openI" style="flex:1 1 220px" placeholder="Plak een YouTube-link" aria-label="YouTube-link" autocomplete="off"><button class="main">Openen</button></form>
     <p class="msg bad" id="openM" role="alert"></p>
+    <div id="wolk" hidden><span>Automatische back-up staat uit.</span><button id="wolkAan" class="main">Aanzetten</button></div>
     <div class="bar"><h2>Mijn video's</h2><select id="sort" aria-label="Volgorde"><option value="last">Laatst bekeken</option><option value="time">Meest geoefend</option><option value="name">Naam A–Z</option></select></div>
     <div class="chips" id="chips" role="group" aria-label="Mappen"></div>
     <input id="findV" type="search" style="width:100%;margin-top:6px" placeholder="Zoek een video" aria-label="Zoek een video" hidden>
     <div id="vids"></div>
     <h2>Logboek van alle video's</h2><input id="find" style="width:100%" placeholder="Zoek in je aantekeningen en bladwijzers" aria-label="Zoeken"><ul class="list" id="all"></ul>
-    <h2>Back-up</h2><p class="muted">Alles staat alleen in deze browser. Bewaar af en toe een bestand, of zet het hiermee over naar je telefoon.</p>
+    <h2 id="buH">Back-up</h2>
+    <p class="muted" id="wolkS" role="status">Verbinden…</p>
+    <div id="wolkF" class="card" hidden>
+      <form id="mailF"><label for="mailI">Je e-mailadres (hetzelfde als bij de Resonance-website)</label><div class="row"><input id="mailI" type="email" autocomplete="email" style="flex:1 1 200px"><button class="main">Stuur code</button></div></form>
+      <form id="codeF" style="margin-top:12px" hidden><label for="codeI">Cijfercode uit de mail (tik niet op de link)</label><div class="row"><input id="codeI" inputmode="numeric" autocomplete="one-time-code" style="flex:1 1 140px"><button class="main">Inloggen</button></div></form>
+      <p class="msg" id="wolkM" role="alert"></p>
+    </div>
+    <div class="row" id="wolkK" style="margin:8px 0 14px" hidden><button id="wolkNu">Nu bijwerken</button><button id="wolkUit" class="flat">Uitloggen</button></div>
+    <p class="muted">Los bestand, voor als je zelf iets wilt bewaren:</p>
     <div class="row"><button id="exp">💾 Back-up opslaan</button><button id="imp">📂 Back-up toevoegen</button><input type="file" id="impF" accept=".json,application/json" hidden></div>
   </div>
 </main>
@@ -233,9 +245,11 @@ dialog h2{margin:0 0 8px}dialog p{margin:0 0 8px;overflow-wrap:anywhere}dialog l
   const tx = (st, mode, f) => new Promise((ok, no) => { const t = db.transaction(st, mode), r = f(t.objectStore(st)); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); });
   const get = (st, v) => db ? tx(st, 'readonly', s => s.get(v)) : Promise.resolve(mem[st].get(v));
   const all = st => db ? tx(st, 'readonly', s => s.getAll()) : Promise.resolve([...mem[st].values()]);
-  const put = async (st, o) => { if (!db){ mem[st].set(o.v, o); return; } try { await tx(st, 'readwrite', s => s.put(o)); } catch(e){ toast('Opslaan is niet gelukt. Is de opslag van je browser vol?'); } };
+  const put = async (st, o) => { await zet(st, o); if (/^[\w-]{11}$/.test(o.v)) await Wolk.raak(o.v, false); };
+  const zet = async (st, o) => { if (!db){ mem[st].set(o.v, o); return; } try { await tx(st, 'readwrite', s => s.put(o)); } catch(e){ toast('Opslaan is niet gelukt. Is de opslag van je browser vol?'); } };
   const del = (st, v) => db ? tx(st, 'readwrite', s => s.delete(v)) : Promise.resolve(mem[st].delete(v));
   if (!db) toast('Deze browser bewaart niets (privévenster?). Je bladwijzers verdwijnen als je sluit.');
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch(e){}   // vraag de browser dit niet zomaar op te ruimen
   const num = x => Number.isFinite(+x) ? Math.max(0, +x) : 0;
   const cid = x => /^[\w-]{1,40}$/.test(x) ? String(x) : uid();
   const TRASH = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>', PEN = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg>';
@@ -243,6 +257,56 @@ dialog h2{margin:0 0 8px}dialog p{margin:0 0 8px;overflow-wrap:anywhere}dialog l
     marks:[].concat(o.marks || []).map(m => ({ id:cid(m.id), t:num(m.t), l:String(m.l || ''), n:String(m.n || ''), src:m.src ? String(m.src) : '' })),
     loops:[].concat(o.loops || []).map(m => ({ id:cid(m.id), a:num(m.a), b:num(m.b), l:String(m.l || '') })).filter(m => m.b > m.a),
     log:[].concat(o.log || []).map(m => ({ id:cid(m.id), d:num(m.d), t:m.t == null ? null : num(m.t), x:String(m.x || '') })) });
+
+  /* ---------- automatische back-up (Supabase, zelfde login als Resonance; tabel speler_videos, zie database.sql) ----------
+     Per video een briefje in 'pos' onder '~ID': u = laatste wijziging hier, lu = u bij de laatste keer gelijk, su = upd online toen, weg = verwijderd.
+     Alleen hier gewijzigd → omhoog; alleen online → ophalen; allebei → samenvoegen (nooit stil iets kwijt). Een lege browser verwijdert online dus niets. */
+  const mengL = (a, b) => { const ids = new Set(b.map(x => x.id)); return b.concat(a.filter(x => !ids.has(x.id))); };
+  const mengV = (oud, nieuw) => Object.assign({}, nieuw, { name:nieuw.name || oud.name, map:nieuw.map || oud.map, dur:nieuw.dur || oud.dur, seen:[...new Set(nieuw.seen.concat(oud.seen))], marks:mengL(oud.marks, nieuw.marks), loops:mengL(oud.loops, nieuw.loops), log:mengL(oud.log, nieuw.log) });
+  const netP = (v, p) => ({ v, t:num(p && p.t), days:Object.fromEntries(Object.entries((p && p.days) || {}).filter(([k]) => /^\d{4}-\d\d-\d\d$/.test(k)).map(([k, x]) => [k, num(x)])) });
+  const mengP = (oud, nieuw) => { const d = Object.assign({}, oud.days); for (const k in nieuw.days) d[k] = Math.max(d[k] || 0, nieuw.days[k]); return { v:nieuw.v, t:nieuw.t || oud.t, days:d }; };
+  const Wolk = (() => {
+    let client = null, user = null, bezig = null, timer = 0, laatst = 0, stand = 'start'; const W = { alleen:null, binnen:null, teken:() => {} };
+    const brief = async v => Object.assign({ v:'~' + v, u:0, lu:0, su:0, weg:false }, await get('pos', '~' + v));
+    W.stand = () => ({ stand, user, laatst });
+    const zeg = x => { stand = x; W.teken(); };
+    W.raak = async (v, weg) => { const m = await brief(v); m.u = Math.max(Date.now(), m.u + 1); m.weg = weg; await zet('pos', m); if (user && !timer) timer = setTimeout(() => { timer = 0; W.sync(); }, weg === null ? 0 : 8000); };
+    const ronde = async () => {
+      let rq = client.from('speler_videos').select('v,upd,weg'); if (W.alleen) rq = rq.eq('v', W.alleen);
+      const { data:R, error } = await rq; if (error) throw error;
+      const on = new Map(R.map(x => [x.v, x])), hier = new Set((await all('videos')).map(o => o.v)); (await all('pos')).forEach(p => { if (p.v[0] === '~' && p.v.length === 12) hier.add(p.v.slice(1)); });
+      let nieuw = false;
+      for (const v of new Set([...on.keys(), ...hier])){ if (W.alleen && v !== W.alleen) continue;
+        const o = await get('videos', v), m = await brief(v), r = on.get(v); if (o && !m.u) m.u = num(o.last) || 1;
+        const hw = m.u !== m.lu, ow = !!r && r.upd !== m.su; if (!hw && !ow) continue; if (!o && !r) continue;
+        if (W.alleen && W.wacht && W.wacht() && ow) continue;   // net iets aan het typen: volgende keer
+        let V = o ? clean(o) : null, P = netP(v, await get('pos', v)), weg = m.weg;
+        if (ow){ const { data:rij, error:e2 } = await client.from('speler_videos').select('data').eq('v', v).single(); if (e2) throw e2;
+          const j = JSON.parse(rij.data), ov = clean(Object.assign({}, j.video, { v })), op = netP(v, j.pos);
+          if (!hw){ V = ov; P = op; weg = r.weg; }
+          else if (r.weg && !V) weg = true;
+          else if (weg && !V){ if (r.weg) { V = ov; P = op; } else { V = ov; P = op; weg = m.u > r.upd; } }
+          else { const hierNieuw = m.u >= r.upd; V = hierNieuw ? mengV(ov, V) : mengV(V, ov); P = hierNieuw ? mengP(op, P) : mengP(P, op); weg = false; } }
+        // eerst omhoog, dan hier vastleggen
+        let su = r ? r.upd : 0;
+        if (hw){ su = Math.max(Date.now(), su + 1);
+          const rij = { v, upd:su, weg, gewijzigd:new Date().toISOString() }; if (V) rij.data = JSON.stringify({ video:V, pos:P });
+          const { error:e3 } = rij.data ? await client.from('speler_videos').upsert(Object.assign({ user_id:user.id }, rij), { onConflict:'user_id,v' }) : await client.from('speler_videos').update(rij).eq('v', v); if (e3) throw e3; }
+        const nu = await brief(v), later = nu.u > m.u;   // intussen hier nog iets gewijzigd: dan niets overschrijven, volgende ronde
+        if (ow && !later){ if (weg){ await del('videos', v); await del('pos', v); } else if (V){ await zet('videos', V); await zet('pos', P); if (W.binnen) W.binnen(v, V, P); } nieuw = true; }
+        if (!(ow && later)) await zet('pos', { v:'~' + v, u:later ? nu.u : m.u, lu:m.u, su, weg:later ? nu.weg : weg }); }
+      return nieuw; };
+    W.sync = () => { if (!user) return Promise.resolve(); if (bezig) return bezig; zeg('bezig');
+      return bezig = ronde().then(n => { laatst = Date.now(); bezig = null; zeg('ok'); if (n && W.klaar) W.klaar(); }, e => { bezig = null; console.warn('back-up', e); zeg('fout'); if (!timer) timer = setTimeout(() => { timer = 0; W.sync(); }, 60000); }); };
+    W.code = async email => (await client.auth.signInWithOtp({ email, options:{ shouldCreateUser:true } })).error;
+    W.login = async (email, token) => (await client.auth.verifyOtp({ email, token, type:'email' })).error;
+    W.uit = async () => { await W.sync(); await client.auth.signOut({ scope:'local' }); };
+    W.start = () => { if (!db || client) return db || zeg('fout'); const sc = document.createElement('script'); sc.src = 'supabase.js'; sc.onerror = () => zeg('fout');
+      sc.onload = () => { client = window.supabase.createClient('https://suzymhbriqfpawppvnal.supabase.co', 'sb_publishable_tI7mw7qO71Zs5o-1XLMHaQ_9c2ozF4i', { auth:{ flowType:'pkce', persistSession:true, autoRefreshToken:true, detectSessionInUrl:false } });
+        client.auth.onAuthStateChange((ev, ses) => { const was = user && user.id; user = ses ? ses.user : null; if (!user) return zeg('uit'); if (was !== user.id) setTimeout(W.sync, 0); }); };
+      document.head.appendChild(sc);
+      let zag = Date.now(); document.addEventListener('visibilitychange', () => { if (document.hidden){ zag = Date.now(); if (timer){ clearTimeout(timer); timer = 0; W.sync(); } } else if (Date.now() - zag > 30000) W.sync(); }); };
+    return W; })();
 
   $('help').onclick = () => $('keys').showModal(); $('keysX').onclick = () => $('keys').close();
   document.addEventListener('mouseup', e => { const b = e.target.closest && e.target.closest('button'); if (b) b.blur(); });   // spatie niet op de laatst geklikte knop
@@ -254,7 +318,7 @@ dialog h2{margin:0 0 8px}dialog p{margin:0 0 8px;overflow-wrap:anywhere}dialog l
   if (!vid){
     $('homeV').hidden = false; $('help').hidden = true;
     let L = [];
-    const load = async () => { L = (await all('videos')).map(clean); PS = new Map((await all('pos')).map(p => [p.v, p])); draw(); find(); };
+    const load = async () => { L = (await all('videos')).map(clean); PS = new Map((await all('pos')).filter(p => p.v[0] !== '~').map(p => [p.v, p])); draw(); find(); };
     /* mappen: zelf gekozen (o.map) of geraden uit de titel */
     const VAST = ['Viool', 'Piano', 'Gehoor en ritme', 'Theorie'], REST = 'Overig';
     const raad = n => { n = n.toLowerCase(); return /viool|violin|accolay|flesch|[sš]ev[cč][ií]k|rieding|seitz|\bsitt\b/.test(n) ? 'Viool' : /ear training|gehoor|solf[eè]ge|rhythm|ritme|practice pad|drum/.test(n) ? 'Gehoor en ritme'
@@ -285,7 +349,7 @@ dialog h2{margin:0 0 8px}dialog p{margin:0 0 8px;overflow-wrap:anywhere}dialog l
     $('find').oninput = find;
     $('openF').onsubmit = e => { e.preventDefault(); const p = parse($('openI').value); if (!p) return $('openM').textContent = 'Dit lijkt geen YouTube-link. Kopieer de link van de video (Delen → Kopiëren).'; location.href = '?v=' + p.v + (p.t ? '&t=' + p.t : ''); };
     let kies = null;
-    const weg = async v => { const o = await get('videos', v), p = await get('pos', v); if (!o) return; await del('videos', v); await del('pos', v); await load();
+    const weg = async v => { const o = await get('videos', v), p = await get('pos', v); if (!o) return; await del('videos', v); await del('pos', v); await Wolk.raak(v, true); await load();
       toast('Video verwijderd.', 'Zet terug', async () => { await put('videos', o); if (p) await put('pos', p); load(); }); };
     $('vids').onclick = e => { const b = e.target.closest('[data-del],[data-ed]'); if (!b) return; kies = L.find(o => o.v === (b.dataset.del || b.dataset.ed)); if (!kies) return;
       if (b.dataset.del){ const w = wat(kies), m = mins(kies.v); if (m) w.push(m + ' min oefentijd'); $('delN').textContent = kies.name || 'Video zonder naam'; $('delW').textContent = w.length ? 'Dit gaat ook weg: ' + w.join(', ') + '.' : 'Je hebt bij deze video nog niets bewaard.'; $('delD').showModal(); $('delNo').focus(); }
@@ -296,7 +360,7 @@ dialog h2{margin:0 0 8px}dialog p{margin:0 0 8px;overflow-wrap:anywhere}dialog l
     $('edF').onsubmit = async e => { e.preventDefault(); const nieuw = $('edM').value === '+', m = nieuw ? $('edX').value.trim() : $('edM').value; if (!m) return $('edX').focus();
       const o = clean(await get('videos', kies.v) || kies), was = mapOf(o); o.name = $('edN').value.trim() || o.name; if (m !== was || o.map || raad(o.name) !== m) o.map = maps().concat(VAST, REST).find(x => x.toLowerCase() === m.toLowerCase()) || m;
       await put('videos', o); $('edD').close(); load(); };
-    $('exp').onclick = async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app:'speler', versie:1, datum:new Date().toISOString(), videos:await all('videos'), pos:await all('pos') })], { type:'application/json' })); a.download = 'speler-backup-' + day(Date.now()) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+    $('exp').onclick = async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app:'speler', versie:1, datum:new Date().toISOString(), videos:await all('videos'), pos:(await all('pos')).filter(p => p.v[0] !== '~') })], { type:'application/json' })); a.download = 'speler-backup-' + day(Date.now()) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
     $('imp').onclick = () => $('impF').click();
     $('impF').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
       try { const j = JSON.parse(await f.text()); if (j.app !== 'speler' || !Array.isArray(j.videos)) throw 0; let n = 0;
@@ -307,7 +371,22 @@ dialog h2{margin:0 0 8px}dialog p{margin:0 0 8px;overflow-wrap:anywhere}dialog l
         await load(); toast('✓ ' + n + " video's toegevoegd. Wat je al had, is gebleven.");
       } catch(x){ toast('Dit is geen back-up van de speler.'); } };
     addEventListener('pageshow', e => { if (e.persisted) load(); });
-    return load();
+    /* ?bij=ID|naam (mag vaker): zet video's in de bibliotheek zonder iets te overschrijven */
+    const bij = q.getAll('bij').map(x => { const i = x.indexOf('|'); return { v:i < 0 ? x : x.slice(0, i), name:i < 0 ? '' : x.slice(i + 1) }; }).filter(x => /^[\w-]{11}$/.test(x.v));
+    if (bij.length){ let n = 0; for (const x of bij.reverse()) if (!await get('videos', x.v)){ await put('videos', clean({ v:x.v, name:x.name, last:Date.now() + n })); n++; } history.replaceState(null, '', './'); toast(n ? '✓ ' + n + (n === 1 ? ' video' : " video's") + ' teruggezet.' : 'Deze video\'s had je al.'); }
+    /* back-up */
+    const tijd = d => new Date(d).toLocaleTimeString('nl-NL', { hour:'2-digit', minute:'2-digit' });
+    let open = false;
+    Wolk.teken = () => { const { stand, user, laatst } = Wolk.stand(); $('wolk').hidden = stand !== 'uit'; $('wolkF').hidden = !(stand === 'uit' && open); $('wolkK').hidden = !user; $('wolkS').classList.toggle('bad', stand === 'fout');
+      $('wolkS').textContent = stand === 'start' ? 'Verbinden…' : stand === 'uit' ? 'De automatische back-up staat uit. Alles staat nu alleen in deze browser, en is weg als je die leegmaakt.' : stand === 'fout' ? 'De back-up lukt nu niet. Alles staat wel in deze browser' + (user ? '; ik probeer het vanzelf opnieuw.' : '.') : '☁️ Automatische back-up staat aan (' + user.email + ').' + (stand === 'bezig' ? ' Bijwerken…' : ' Bijgewerkt om ' + tijd(laatst) + '.'); };
+    Wolk.klaar = load; Wolk.teken();
+    const zegM = (t, bad) => { $('wolkM').textContent = t; $('wolkM').classList.toggle('bad', !!bad); }; let mail = '';
+    $('wolkAan').onclick = () => { open = true; Wolk.teken(); $('buH').scrollIntoView({ block:'start' }); $('mailI').focus({ preventScroll:true }); };
+    $('mailF').onsubmit = async e => { e.preventDefault(); mail = $('mailI').value.trim(); if (!/^\S+@\S+\.\S+$/.test(mail)) return zegM('Vul een geldig e-mailadres in.', true); const b = $('mailF').querySelector('button'); b.disabled = true; zegM('Code versturen…');
+      let er; try { er = await Wolk.code(mail); } catch(x){ er = x; } b.disabled = false; if (er) return zegM(er.status === 429 ? 'Te veel pogingen. Wacht een paar minuten.' : 'Versturen lukte niet. Probeer het later nog eens.', true); $('codeF').hidden = false; $('codeI').focus(); zegM('Kijk in je mail, ook bij spam.'); };
+    $('codeF').onsubmit = async e => { e.preventDefault(); const c = $('codeI').value.replace(/\s/g, ''); if (!/^\d{6,10}$/.test(c)) return zegM('Vul de cijfercode uit de mail in.', true); zegM('Inloggen…'); let er; try { er = await Wolk.login(mail, c); } catch(x){ er = x; } if (er) return zegM('Die code klopt niet of is verlopen. Vraag een nieuwe aan.', true); $('codeI').value = ''; zegM(''); toast('✓ Automatische back-up staat aan.'); };
+    $('wolkNu').onclick = () => Wolk.sync(); $('wolkUit').onclick = async () => { if (confirm('Uitloggen? De automatische back-up stopt, ook die van de Resonance-website in deze browser. Je video\'s blijven hier staan.')) await Wolk.uit(); };
+    await load(); return Wolk.start();
   }
 
   /* ================= video ================= */
@@ -323,7 +402,7 @@ dialog h2{margin:0 0 8px}dialog p{margin:0 0 8px;overflow-wrap:anywhere}dialog l
   if (lb.length){ const ks = new Set(lb.map(b => b.k)); D.marks = D.marks.filter(m => !m.src || ks.has(m.src));
     lb.forEach(b => { if (!D.seen.includes(b.k) && !D.marks.some(m => Math.abs(m.t - b.t) < 1 && m.l === b.l)) D.marks.push({ id:uid(), t:b.t, l:b.l, n:'', src:b.k }); if (!D.seen.includes(b.k)) D.seen.push(b.k); }); }
   q.getAll('l').forEach(x => { const p = x.split('|'), a = num0(p[0]), b = num0(p[1]), k = 'l' + x; if (b > a && !D.seen.includes(k)){ D.seen.push(k); if (!D.loops.some(o => o.a === a && o.b === b)) D.loops.push({ id:uid(), a, b, l:p.slice(2).join('|') }); } });
-  D.last = Date.now(); save();
+  D.last = Date.now(); await save();
   const setName = () => { $('title').textContent = D.name || 'Video'; document.title = D.name || 'Speler'; }; setName();
   $('ren').onclick = () => { const n = prompt('Naam van deze video', D.name); if (n && n.trim()){ D.name = n.trim(); save(); setName(); } };
   const yt = t => 'https://www.youtube.com/watch?v=' + vid + (t ? '&t=' + Math.floor(t) + 's' : '');
@@ -490,6 +569,9 @@ dialog h2{margin:0 0 8px}dialog p{margin:0 0 8px;overflow-wrap:anywhere}dialog l
     if (state === 1 || cnt){ const k = day(Date.now()); P.days[k] = (P.days[k] || 0) + dt; acc += dt; if (acc > 5) keep(); } }, 40);
   const keep = () => { acc = 0; if (!ready) return; const t = now(); P.t = dur && t > dur - 10 ? 0 : t; put('pos', P); drawPlayed(); };
   addEventListener('pagehide', keep); document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
+  /* back-up van alleen deze video; wat van een ander apparaat komt, komt hier meteen bij */
+  Wolk.alleen = vid; Wolk.wacht = () => edit != null; Wolk.binnen = (v, V, p) => { ['name', 'map', 'dur', 'marks', 'loops', 'log', 'seen'].forEach(k => D[k] = V[k]); P.days = p.days; setName(); drawMarks(); drawLoops(); drawLog(); drawPlayed(); };
+  Wolk.start();
   drawMarks(); drawLoops(); drawLog(); drawPlayed(); drawLoop(); tab('mlg'.includes(S.tab) ? S.tab : 'm');
 })();
 </script>
