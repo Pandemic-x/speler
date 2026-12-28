@@ -91,6 +91,8 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
 .big{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column;padding:0 max(8px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 .big .vid{flex:1;aspect-ratio:auto;border-radius:0}
 @media (max-width:560px){#stage .row{flex-wrap:nowrap}#full span{display:none}.jump{grid-template-columns:repeat(4,1fr)}.jump #play{grid-column:1/-1;grid-row:1}.big .jump button{min-height:36px}}
+#weer button{flex:1}#weerT:empty{display:none}
+@media (max-width:560px){#title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:17px;line-height:1.3}}
 </style>
 </head>
 <body>
@@ -109,10 +111,13 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
           <div class="count" id="count" hidden><div><b></b><span></span></div></div><div class="flash" id="flash" hidden></div></div>
         <div class="tl" id="tl" role="slider" tabindex="0" aria-label="Plek in de video" aria-valuemin="0"><div class="rail"></div><div class="ab" id="ab" hidden></div><div class="fill" id="fill"></div><div id="ticks"></div><div class="knob" id="knob"></div></div>
         <div class="row"><span class="time" id="time">0:00</span>
-          <button id="prev" title="Vorige bladwijzer (Shift + ←)" aria-label="Vorige bladwijzer">⏮</button><button id="next" title="Volgende bladwijzer (Shift + →)" aria-label="Volgende bladwijzer">⏭</button>
+          <button id="prev" title="Vorige bladwijzer (Shift + ←)" aria-label="Vorige bladwijzer">⏮&#xFE0E;</button><button id="next" title="Volgende bladwijzer (Shift + →)" aria-label="Volgende bladwijzer">⏭&#xFE0E;</button>
           <button id="addq" class="main" title="Bladwijzer op dit moment (B)">＋ Bladwijzer</button><button id="full" title="Groot / volledig scherm (F)">⛶<span>Groot</span></button></div>
         <div class="jump" id="jump" style="margin-top:8px"><button data-j="-30">−30</button><button data-j="-10">−10</button><button data-j="-5">−5</button><button data-j="-1">−1</button><button id="play" class="main" aria-label="Afspelen of pauze">▶</button><button data-j="1">+1</button><button data-j="5">+5</button><button data-j="10">+10</button><button data-j="30">+30</button></div>
       </div>
+
+      <div class="row" style="margin-top:12px" id="weer" role="group" aria-label="Weergave"><span class="muted">Weergave</span><button data-w="0">Eigen speler</button><button data-w="1">YouTube</button></div>
+      <p class="muted" id="weerT" style="margin:6px 0 0"></p>
 
       <section class="card" aria-label="Tempo">
         <div class="row"><h3>Tempo</h3><button data-dr="-0.05" aria-label="Langzamer">−</button><span class="val" id="rateV">1×</span><button data-dr="0.05" aria-label="Sneller">＋</button><input type="range" id="rate" min="0.25" max="2" step="0.05" value="1" aria-label="Tempo"></div>
@@ -129,8 +134,6 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
         </details>
       </section>
 
-      <div class="row" style="margin-top:12px" id="weer" role="group" aria-label="Weergave"><span class="muted">Weergave</span><button data-w="0">Eigen speler</button><button data-w="1">YouTube</button></div>
-      <p class="muted" id="weerT" style="margin:6px 0 0"></p>
       <div class="row" style="margin-top:12px"><button id="mute">🔊 Geluid</button><button id="mirror">⇋ Spiegelbeeld</button><button id="copy">🔗 Kopieer link met bladwijzers</button></div>
       <p class="msg" id="msg"></p>
     </div>
@@ -279,7 +282,7 @@ dialog td:first-child{white-space:nowrap;padding-right:14px;color:var(--accent)}
   const countdown = (s, txt, fn) => { stopCount(); const end = performance.now() + s * 1000, b = $('count').querySelector('b'); $('count').querySelector('span').textContent = txt;
     const f = () => { const l = end - performance.now(); if (l <= 0){ stopCount(); fn(); } else b.textContent = Math.ceil(l / 1000); }; $('count').hidden = false; cnt = setInterval(f, 50); f(); drawPlay(); };
   const toggle = () => { if (!ready) return; if (stopCount()) return; if (state === 1 || state === 3) player.pauseVideo(); else if (S.count > 0) countdown(S.count, 'pak je instrument', () => player.playVideo()); else player.playVideo(); };
-  const drawPlay = () => { $('play').textContent = cnt || state === 1 || state === 3 ? '⏸' : '▶'; };
+  const drawPlay = () => { $('play').textContent = cnt || state === 1 || state === 3 ? '⏸\uFE0E' : '▶\uFE0E'; };
 
   /* tempo */
   const speeds = [.25, .4, .5, .6, .7, .75, .8, .9, 1, 1.25, 1.5, 2]; let rate = D.rate, asked = 0, rateAt = 0;
